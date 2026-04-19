@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+canvas {
+  touch-action: none;
+}
+
+.signature-area {
+  touch-action: none;
+  overflow: hidden;
+}
+
+@keyframes route-progress-bar-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.route-progress-bar-fill {
+  transform-origin: left center;
+  animation: route-progress-bar-fill 0.38s ease-out forwards;
+}
+

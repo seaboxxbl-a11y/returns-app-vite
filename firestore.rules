@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Profile doc ID must match Firebase Auth UID for role checks below.
+    // Store role in lowercase (e.g. "driver", "admin") for consistent matching.
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userRole() {
+      return userData().role;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function lower(s) {
+      return s is string ? s.lower() : "";
+    }
+
+    function hasRole(role) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && lower(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role)
+           == lower(role);
+    }
+
+    function isDriver() {
+      return hasRole("driver");
+    }
+
+    function isOps() {
+      return hasRole("ops_manager") || hasRole("admin") || hasRole("superadmin");
+    }
+
+    function isNonDriver() {
+      return isSignedIn() && userRole() != "driver";
+    }
+
+    function isMerchandising() {
+      return isSignedIn() && userRole() == "merchandising";
+    }
+
+    /** Custom claim `role` on the ID token (set via Admin SDK). Strict: one role per action. */
+    function tokenRole() {
+      return request.auth.token.role;
+    }
+
+    function canApprovePaymentsToken() {
+      return tokenRole() == "accountant";
+    }
+
+    function canApproveReturnsToken() {
+      return tokenRole() == "ops_manager";
+    }
+
+    function paymentApprovalDecisionChange() {
+      return request.resource.data.status != resource.data.status
+        && (request.resource.data.status == "Approved"
+            || request.resource.data.status == "Rejected");
+    }
+
+    function returnApprovalDecisionChange() {
+      return request.resource.data.status != resource.data.status
+        && (request.resource.data.status == "Closed – Approved"
+            || request.resource.data.status == "Closed – Rejected");
+    }
+
+    // Keys a driver may change (client sign, storage paths, attempt log).
+    // Subset of this list may change per update; none outside it may.
+    function driverDeliveryAllowedChangedKeys() {
+      return [
+        "fileUrl",
+        "filePath",
+        "fileName",
+        "status",
+        "opsName",
+        "deliveryAttemptStatus",
+        "clientSignedAt",
+        "attempts",
+        "clientSignature",
+        "clientSignName",
+        "completedAt",
+        "driverId",
+        "driverName",
+        "sendToCIM",
+        "cimExtracted",
+        "cimStatus"
+      ];
+    }
+
+    function driverDeliveryUpdateAllowed() {
+      return isDriver()
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(driverDeliveryAllowedChangedKeys());
+    }
+
+    match /deliveries/{docId} {
+      allow read: if request.auth != null;
+
+      // TEMP: no driverId check — confirm whether failures were driverId mismatch
+      allow update: if isDriver();
+
+      allow update, create, delete: if isOps();
+    }
+
+    match /deliveries_v3/{docId} {
+      allow read, create, update: if request.auth != null;
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != "driver"
+        && resource.data.status != "signed";
+    }
+
+    // --- Other collections (existing app behavior; tighten separately) ---
+    match /users/{userId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /returns/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow delete: if isSignedIn();
+      allow update: if isSignedIn() && (
+        !returnApprovalDecisionChange() || canApproveReturnsRole()
+      );
+    }
+
+    match /payments/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow delete: if isSignedIn();
+      allow update: if isSignedIn() && (
+        !paymentApprovalDecisionChange() || canApprovePaymentsToken()
+      );
+    }
+
+    match /driversDeliveries/{id} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /dedouanements/{id} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}

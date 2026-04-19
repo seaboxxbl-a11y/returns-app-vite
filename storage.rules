@@ -1,0 +1,9 @@
+rules_version = '2';
+// Dev / debugging: wide open. Tighten with auth checks before production.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if true;
+    }
+  }
+}
