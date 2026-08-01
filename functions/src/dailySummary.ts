@@ -14,7 +14,7 @@ const emailPass =
 
 const SUMMARY_TO = [
   "stephanedriant@seaboxx.mu",
-  "contact@seaboxx.mu",
+  "store@seaboxx.mu",
   "accounts1@seaboxx.mu",
   "yashramchurn73@gmail.com",
 ];
@@ -121,6 +121,13 @@ export const sendDailySummary = functions.pubsub
   .schedule("0 20 * * *")
   .timeZone("Indian/Mauritius")
   .onRun(async () => {
+    const EMAILS_ENABLED = false;
+
+    if (!EMAILS_ENABLED) {
+      console.log("Emails disabled globally");
+      return;
+    }
+    console.log("🔥 GCLOUD PROJECT:", process.env.GCLOUD_PROJECT);
     if (!emailUser || !emailPass) {
       console.error(
         "sendDailySummary: missing EMAIL_USER/EMAIL_PASS or GMAIL_USER/GMAIL_PASS; skip send"
@@ -139,53 +146,126 @@ export const sendDailySummary = functions.pubsub
     }).format(new Date());
 
     const snapshot = await db
-      .collection("deliveries")
-      .where("status", "==", "signed")
-      .where("deliveryDate", "==", yyyyMmDd)
-      .orderBy("completedAt", "asc")
+      .collection("deliveries_v3")
       .get();
-
-    const regionOrder = ["north", "west", "south", "east", "supermarket"];
-    const grouped: Record<string, string[]> = {
-      north: [],
-      west: [],
-      south: [],
-      east: [],
-      supermarket: [],
-    };
-
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      const invoice = String(data.invoice ?? "").trim() || docSnap.id;
-      const client = String(data.client ?? data.clientName ?? "").trim() || "—";
-      const regionRaw = String(data.region ?? "").trim().toLowerCase();
-      const region = regionOrder.includes(regionRaw) ? regionRaw : "supermarket";
-      const completedAt = data.completedAt as { toDate?: () => Date } | undefined;
-      const date = completedAt?.toDate ? completedAt.toDate() : null;
-      const hhmm = date
-        ? new Intl.DateTimeFormat("en-GB", {
-            timeZone: tz,
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          }).format(date)
-        : "--:--";
-      grouped[region].push(`- ${hhmm} — ${invoice} - ${client}`);
+    console.log("🔥 SNAPSHOT SIZE:", snapshot.size);
+    console.log("PROJECT ID:", process.env.GCLOUD_PROJECT);
+    console.log("COLLECTION USED:", "deliveries_v3");
+    console.log("RAW SNAPSHOT SIZE:", snapshot.size);
+    snapshot.forEach((doc) => {
+      console.log("RAW DOC:", doc.id, doc.data());
     });
 
-    let body = `Daily Delivery Report (${yyyyMmDd})\n\n`;
-    const total = snapshot.size;
-    if (total === 0) {
-      body += "No deliveries completed today\n";
-    } else {
-      for (const region of regionOrder) {
-        const entries = grouped[region];
-        if (entries.length === 0) continue;
-        const regionTitle = region.charAt(0).toUpperCase() + region.slice(1);
-        body += `📍 ${regionTitle}\n`;
-        body += `${entries.join("\n")}\n\n`;
+    const now = new Date();
+
+    const local = new Date(
+      now.toLocaleString("en-US", { timeZone: tz })
+    );
+
+    const startOfDay = new Date(local);
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const endOfDay = new Date(local);
+    endOfDay.setHours(23, 59, 59, 999);
+    console.log("START:", startOfDay);
+    console.log("END:", endOfDay);
+
+    const allRows = snapshot.docs.map((docSnap) => {
+      const data = docSnap.data();
+      const completedAt = data.completedAt;
+      console.log("CHECK DELIVERY:", {
+        invoice: data.invoice,
+        completedAt,
+      });
+      return {
+        id: docSnap.id,
+        data,
+        completedAt,
+      };
+    });
+
+    const deliveries = snapshot.docs.map((docSnap) => docSnap.data() as Record<string, unknown>);
+    console.log("ALL deliveries fetched:", deliveries.length);
+    deliveries.forEach((d) => {
+      console.log("DELIVERY:", {
+        status: d.status,
+        completedAt: d.completedAt,
+        clientSignedAt: d.clientSignedAt,
+        createdAt: d.createdAt,
+      });
+    });
+
+    const todayRows = allRows.filter((row) => {
+      const completedAt = row.completedAt;
+      if (!completedAt) {
+        return false;
       }
-      body += `Total: ${total}\n`;
+
+      const completedAtDate =
+        (completedAt as { toDate?: () => Date } | undefined)?.toDate?.() ||
+        completedAt;
+      if (!completedAtDate) {
+        return false;
+      }
+
+      const tz = "Indian/Mauritius";
+
+      const completedLocal = new Date(
+        (completedAtDate as Date).toLocaleString("en-US", { timeZone: tz })
+      );
+
+      const nowLocal = new Date(
+        new Date().toLocaleString("en-US", { timeZone: tz })
+      );
+
+      const isToday =
+        completedLocal.toDateString() === nowLocal.toDateString();
+
+      return isToday;
+    });
+    const filtered = todayRows;
+    console.log("Filtered deliveries count:", filtered.length);
+
+    todayRows.sort((a, b) => {
+      const ta = a.completedAt ? a.completedAt.getTime() : 0;
+      const tb = b.completedAt ? b.completedAt.getTime() : 0;
+      return ta - tb;
+    });
+
+    console.log(`sendDailySummary: fetched deliveries today=${todayRows.length}`);
+    if (todayRows.length > 0) {
+      console.log("sendDailySummary: sample delivery", {
+        id: todayRows[0].id,
+        invoice: todayRows[0].data.invoice,
+        client: todayRows[0].data.client ?? todayRows[0].data.clientName,
+        status: todayRows[0].data.status,
+        completedAt: todayRows[0].data.completedAt,
+        clientSignedAt: todayRows[0].data.clientSignedAt,
+        createdAt: todayRows[0].data.createdAt,
+      });
+    }
+
+    let body = `Daily Delivery Report (${yyyyMmDd})\n\n`;
+    if (todayRows.length === 0) {
+      body += "No deliveries completed today.\n";
+    } else {
+      for (const row of todayRows) {
+        const invoice = String(row.data.invoice ?? "").trim() || row.id;
+        const client = String(row.data.client ?? row.data.clientName ?? "").trim() || "—";
+        const hhmm = row.completedAt
+          ? new Intl.DateTimeFormat("en-GB", {
+              timeZone: tz,
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            }).format(row.completedAt)
+          : "--:--";
+        body += `- ${invoice} - ${client} - ${hhmm}\n`;
+      }
+    }
+
+    if (!body.trim()) {
+      body = "No data available for this report.";
     }
 
     const subject = `Daily Delivery Summary - ${yyyyMmDd}`;
@@ -206,7 +286,7 @@ export const sendDailySummary = functions.pubsub
     });
 
     console.log(
-      `sendDailySummary: sent (${total} deliveries, ${yyyyMmDd})`
+      `sendDailySummary: sent (${todayRows.length} deliveries, ${yyyyMmDd})`
     );
     return null;
   });

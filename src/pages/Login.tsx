@@ -107,9 +107,9 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-100 via-slate-50 to-sky-50/40 px-4 py-10 sm:py-16">
+    <div className="sbx-ops sbx-fade-in flex min-h-screen items-center justify-center px-4 py-10 sm:py-16">
       <div className="mx-auto flex w-full max-w-[420px] flex-col items-center">
-        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl shadow-slate-200/60 sm:p-10">
+        <div className="sbx-card sbx-card--static w-full p-8 shadow-sbx-lg sm:p-10">
           <div className="mb-8 flex w-full min-w-0 flex-col items-center text-center">
             <img
               src="/logo.png"
@@ -119,21 +119,15 @@ export default function Login() {
               className="mx-auto mb-6 h-20 w-20 max-w-full object-contain drop-shadow-sm sm:h-24 sm:w-24"
               decoding="async"
             />
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-              Welcome to{" "}
-              <span className="font-bold text-slate-900">Seaboxx</span>{" "}
-              <span className="font-semibold text-sky-800">Operations</span>
+            <p className="sbx-eyebrow mb-2">Seaboxx Platform</p>
+            <h1 className="sbx-title text-center">
+              Welcome to Seaboxx Operations
             </h1>
-            <p className="mt-2 text-sm text-slate-600 sm:text-base">
-              Sign in to continue
-            </p>
+            <p className="sbx-subtitle">Sign in to continue</p>
           </div>
 
           {error && (
-            <div
-              className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-              role="alert"
-            >
+            <div className="sbx-banner sbx-banner--error mb-5 text-left" role="alert">
               {error}
             </div>
           )}
@@ -151,7 +145,7 @@ export default function Login() {
                 type="email"
                 autoComplete="email"
                 placeholder="you@company.com"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-slate-900 outline-none ring-sky-500/20 transition placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:ring-4"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/20"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={emailLoading || googleLoading}
@@ -169,7 +163,7 @@ export default function Login() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-slate-900 outline-none ring-sky-500/20 transition placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:ring-4"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/20"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={emailLoading || googleLoading}
@@ -178,7 +172,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={emailLoading || googleLoading}
-              className="w-full rounded-xl bg-sky-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="sbx-btn sbx-btn--primary w-full min-h-11 text-sm"
             >
               {emailLoading ? "Signing in…" : "Login"}
             </button>
@@ -186,22 +180,19 @@ export default function Login() {
               type="button"
               disabled={resetLoading || emailLoading || googleLoading}
               onClick={() => void handleSendPasswordReset()}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="sbx-btn sbx-btn--secondary w-full"
             >
               {resetLoading ? "Sending…" : "Set password (email link)"}
             </button>
             {resetMessage && (
-              <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
+              <div className="sbx-banner sbx-banner--success text-left text-xs">
                 {resetMessage}
-              </p>
+              </div>
             )}
           </form>
 
           <div className="relative my-8">
-            <div
-              className="absolute inset-0 flex items-center"
-              aria-hidden
-            >
+            <div className="absolute inset-0 flex items-center" aria-hidden>
               <div className="w-full border-t border-slate-200" />
             </div>
             <div className="relative flex justify-center text-xs font-medium uppercase tracking-wide text-slate-400">
@@ -213,7 +204,7 @@ export default function Login() {
             type="button"
             onClick={() => void handleGoogleLogin()}
             disabled={emailLoading || googleLoading}
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="sbx-btn sbx-btn--secondary flex w-full items-center justify-center gap-3 min-h-11"
           >
             <GoogleMark className="h-5 w-5 shrink-0" />
             {googleLoading ? "Connecting…" : "Continue with Google"}

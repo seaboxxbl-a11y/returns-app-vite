@@ -1,0 +1,256 @@
+/**
+ * Credit Control design tokens & polish (Sprint 14).
+ * Presentation only — no business logic.
+ */
+
+:root {
+  --cc-radius: var(--sbx-radius, 0.75rem);
+  --cc-shadow: var(--sbx-shadow-sm, 0 1px 2px rgb(0 0 0 / 0.05));
+  --cc-shadow-hover: var(--sbx-shadow, 0 4px 12px rgb(0 0 0 / 0.08));
+  --cc-border: var(--sbx-border, #e2e8f0);
+  --cc-page-pad: var(--sbx-page-pad, 1rem);
+  --cc-max: 100rem;
+  --cc-focus: var(--sbx-focus, #2563eb);
+  --cc-row-h: 2.75rem;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --cc-page-pad: 1.5rem;
+  }
+}
+
+.cc-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 420px at 0% -10%, rgb(37 99 235 / 0.05), transparent 55%),
+    #f8fafc;
+  padding: var(--cc-page-pad);
+  overflow-x: auto;
+}
+
+.cc-page-inner {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: var(--cc-max);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: min(100%, 64rem);
+}
+
+.cc-card {
+  border-radius: var(--cc-radius);
+  border: 1px solid var(--cc-border);
+  background: #fff;
+  box-shadow: var(--cc-shadow);
+  padding: 1.25rem 1.5rem;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.cc-card:hover {
+  box-shadow: var(--cc-shadow-hover);
+}
+
+.cc-card-static:hover {
+  box-shadow: var(--cc-shadow);
+  transform: none;
+}
+
+.cc-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.cc-subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.cc-btn:active {
+  transform: scale(0.98);
+}
+
+.cc-btn:focus-visible,
+.cc-page a:focus-visible,
+.cc-page button:focus-visible,
+.cc-page input:focus-visible,
+.cc-page select:focus-visible,
+.cc-page textarea:focus-visible {
+  outline: 2px solid var(--cc-focus);
+  outline-offset: 2px;
+}
+
+.cc-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid #f3f4f6;
+}
+
+.cc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.cc-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f9fafb;
+  padding: 0.625rem 0.75rem;
+  font-weight: 500;
+  color: #4b5563;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.cc-table tbody td {
+  padding: 0.625rem 0.75rem;
+  height: var(--cc-row-h);
+  border-bottom: 1px solid #f9fafb;
+  vertical-align: middle;
+}
+
+.cc-table tbody tr {
+  transition: background-color 0.1s ease;
+}
+
+.cc-table tbody tr:hover {
+  background: #eff6ff;
+}
+
+.cc-table .cc-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+}
+
+.cc-table thead .cc-sticky-col {
+  z-index: 3;
+  background: #f9fafb;
+}
+
+.cc-table tbody tr:hover .cc-sticky-col {
+  background: #eff6ff;
+}
+
+.cc-fade-in {
+  animation: ccFadeIn 0.2s ease;
+}
+
+@keyframes ccFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cc-dialog-enter {
+  animation: ccDialogIn 0.18s ease;
+}
+
+@keyframes ccDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cc-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #f9fafb;
+  padding-bottom: 0.5rem;
+}
+
+.cc-sticky-filters {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 15;
+}
+
+.cc-kpi {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cc-kpi:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--cc-shadow-hover);
+}
+
+.cc-skeleton {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: ccShimmer 1.2s ease-in-out infinite;
+  border-radius: 0.375rem;
+}
+
+@keyframes ccShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.cc-mark {
+  background: #fef08a;
+  border-radius: 0.125rem;
+  padding: 0 0.1em;
+}
+
+@media print {
+  .cc-no-print {
+    display: none !important;
+  }
+
+  .cc-page {
+    min-width: 0;
+    background: #fff;
+    padding: 0;
+  }
+
+  .cc-card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+    break-inside: avoid;
+  }
+
+  .cc-table thead th {
+    position: static;
+  }
+
+  .cc-sticky-header {
+    position: static;
+  }
+}

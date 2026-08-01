@@ -1,6 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
 canvas {
   touch-action: none;
 }
@@ -23,4 +24,3 @@ canvas {
   transform-origin: left center;
   animation: route-progress-bar-fill 0.38s ease-out forwards;
 }
-

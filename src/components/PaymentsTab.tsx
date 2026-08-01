@@ -1,12 +1,4 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import {
-  collection,
-  addDoc,
-  updateDoc,
-  doc,
-  serverTimestamp,
-} from "firebase/firestore";
-import { db } from "../firebase/firebaseConfig";
 import type { User } from "firebase/auth";
 import { canManageReturns } from "../utils/userRole";
 import { hasRole } from "../utils/permissions";
@@ -25,6 +17,13 @@ import { compressPhotoFilesForSubmit } from "../utils/submitMedia";
 import { uploadClientDocumentPdf } from "../utils/uploadClientDocumentPdf";
 import { buildPaymentReceiptPdfBlob } from "../utils/clientDocumentPdfBuilders";
 import { formatFirestoreDateTime } from "../utils/formatFirestoreDisplay";
+import {
+  approvePaymentDocument,
+  assignDriverToPaymentDocument,
+  createPaymentDocument,
+  markPaymentCollectedDocument,
+  rejectPaymentDocument,
+} from "../payments/services/paymentWriteService";
 
 const OFFLINE_PAYMENTS_KEY = "offlinePayments";
 
@@ -428,10 +427,7 @@ try {
   console.time("FIRESTORE_WRITE");
   let docRef;
   try {
-    docRef = await addDoc(collection(db, "payments"), {
-      ...paymentPayload,
-      createdAt: serverTimestamp(),
-    });
+    docRef = await createPaymentDocument(paymentPayload);
   } finally {
     console.timeEnd("FIRESTORE_WRITE");
   }
@@ -533,12 +529,14 @@ if (!hasRole({ role }, ["accountant"])) {
 alert("You do not have permission to approve payments.");
 return;
 }
-await updateDoc(doc(db,"payments",p.id),{
-
-status:"Approved",
-approvedBy:user.email,
-approvedAt:serverTimestamp()
-
+await approvePaymentDocument({
+  id: p.id,
+  paymentId: p.paymentId ?? null,
+  clientName: p.clientName ?? null,
+  paymentType: p.paymentType ?? null,
+  amount: typeof p.amount === "number" ? p.amount : null,
+  chequeNumber: p.chequeNumber ?? null,
+  approvedBy: user.email || "accountant",
 });
 
 };
@@ -548,12 +546,13 @@ if (!hasRole({ role }, ["accountant"])) {
 alert("You do not have permission to reject payments.");
 return;
 }
-await updateDoc(doc(db,"payments",p.id),{
-
-status:"Rejected",
-rejectedBy:user.email,
-rejectedAt:serverTimestamp()
-
+await rejectPaymentDocument({
+  id: p.id,
+  paymentId: p.paymentId ?? null,
+  clientName: p.clientName ?? null,
+  paymentType: p.paymentType ?? null,
+  chequeNumber: p.chequeNumber ?? null,
+  rejectedBy: user.email || "accountant",
 });
 
 };
@@ -600,10 +599,13 @@ const assignDriverToPayment = async (p: any) => {
           (u: any) => String(u?.role || "").toLowerCase().trim() === "driver"
         );
   const driverUser = driverPool.find((u: any) => u.email === assignDriver);
-  await updateDoc(doc(db, "payments", p.id), {
+  await assignDriverToPaymentDocument({
+    id: p.id,
+    paymentId: p.paymentId ?? null,
+    clientName: p.clientName ?? null,
     assignedTo: assignDriver,
     assignDriverId: driverUser?.id ?? driverUser?.uid ?? null,
-    status: "assigned",
+    user: user?.email ?? null,
   });
   setAssignDriver("");
 };
@@ -624,12 +626,13 @@ const submitDriverPaymentCollectionFor = async (p: any) => {
     return;
   }
   try {
-    await updateDoc(doc(db, "payments", p.id), {
+    await markPaymentCollectedDocument({
+      id: p.id,
+      paymentId: p.paymentId ?? null,
+      clientName: p.clientName ?? null,
       clientSignature: c.toDataURL("image/png"),
       driverSignature: d.toDataURL("image/png"),
-      status: "Collected",
-      collectedBy: user.email,
-      collectedAt: serverTimestamp(),
+      collectedBy: user.email || "driver",
     });
     clearCanvas(clientSigRef);
     clearCanvas(driverSigRef);

@@ -1,5 +1,6 @@
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase/firebaseConfig";
+import { createPaymentDocument } from "../payments/services/paymentWriteService";
 
 const RETURNS_KEY = "offlineReturns";
 const PAYMENTS_KEY = "offlinePayments";
@@ -58,10 +59,7 @@ export async function syncOfflinePaymentsQueueToFirestore(): Promise<void> {
     try {
       console.log("Attempting Firestore save...");
       const { offlineLocalId: _lid, ...rest } = item;
-      const docRef = await addDoc(collection(db, "payments"), {
-        ...rest,
-        createdAt: serverTimestamp(),
-      });
+      const docRef = await createPaymentDocument(rest);
       console.log("Synced:", docRef.id);
       const next = readJsonArray(PAYMENTS_KEY).filter(
         (x) => paymentKey(x) !== key

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { User } from "firebase/auth";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { signInWithGoogle, logout } from "../firebase/auth";
-import { db, functions } from "../firebase/firebaseConfig";
+import { auth, db, functions } from "../firebase/firebaseConfig";
 import { httpsCallable } from "firebase/functions";
 import {
   collection,
@@ -35,10 +35,11 @@ import {
   offlineQueuesPendingCount,
   syncAllOfflineQueuesToFirestore,
 } from "../utils/offlineQueueSync";
+import { getSupplierLedgerPermissions } from "../services/permissionService";
+import RouteFallback from "../ui/components/RouteFallback";
 
 export default function Dashboard() {
   const location = useLocation();
-  const auth = getAuth();
   // ✅ ADD pickup dedouanement to tab type (SAFE)
   const [activeTab, setActiveTab] = useState<
     "returns" | "payments" | "customs" | "pickup dedouanement"
@@ -56,6 +57,33 @@ export default function Dashboard() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [offlinePendingCount, setOfflinePendingCount] = useState(0);
   const [migrationRunning, setMigrationRunning] = useState(false);
+  const [canSeeSupplierLedger, setCanSeeSupplierLedger] = useState<boolean>(false);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user?.email) {
+        setCanSeeSupplierLedger(false);
+        return;
+      }
+
+      const allowedEmails = await getSupplierLedgerPermissions();
+      const normalizedUser = user.email.toLowerCase().trim();
+      const normalizedList = (allowedEmails || []).map((e: string) =>
+        e.toLowerCase().trim()
+      );
+      const hasAccess = normalizedList.includes(normalizedUser);
+
+      console.log("TAB CHECK:", {
+        user: normalizedUser,
+        allowed: normalizedList,
+        result: hasAccess,
+      });
+
+      setCanSeeSupplierLedger(hasAccess);
+    });
+
+    return () => unsub();
+  }, []);
 
   const handleSync = useCallback(async () => {
     if (isSyncing) return;
@@ -280,20 +308,19 @@ export default function Dashboard() {
     );
   }
 
-  if (role === null) return <div className="p-10">Loading...</div>;
+  if (role === null) {
+    return <RouteFallback label="Loading workspace…" />;
+  }
 
   if (isCimPortalRole(role ?? "")) {
     return (
-      <div className="min-h-screen bg-slate-100 p-3 md:p-6">
-        <div className="w-full max-w-screen-lg mx-auto px-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6 bg-white p-4 md:p-6 rounded-2xl shadow">
+      <div className="sbx-ops">
+        <div className="sbx-ops-inner">
+          <div className="sbx-header sbx-card--static">
             <div>
-              <h1 className="text-xl md:text-2xl font-semibold text-gray-900">
-                CIM portal
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                Completed deliveries sent to CIM
-              </p>
+              <p className="sbx-eyebrow">Seaboxx</p>
+              <h1 className="sbx-title">CIM portal</h1>
+              <p className="sbx-subtitle">Completed deliveries sent to CIM</p>
             </div>
             <button
               type="button"
@@ -302,7 +329,7 @@ export default function Dashboard() {
                 localStorage.removeItem("seaboxxUserRole");
                 logout();
               }}
-              className="bg-red-500 text-white px-4 py-2 rounded-lg text-sm md:text-base w-full sm:w-auto"
+              className="sbx-btn sbx-btn--danger"
             >
               Logout
             </button>
@@ -315,41 +342,34 @@ export default function Dashboard() {
 
   /* MAIN UI */
   return (
-    <div className="min-h-screen bg-slate-100 p-3 md:p-6">
-      <div className="w-full max-w-screen-lg mx-auto px-4">
+    <div className="sbx-ops sbx-fade-in">
+      <div className="sbx-ops-inner">
         {!isOnline && (
-          <div
-            className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 text-center"
-            role="status"
-          >
+          <div className="sbx-banner sbx-banner--warn" role="status">
             Offline mode – data will sync automatically
           </div>
         )}
 
         {/* HEADER */}
-        <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-center mb-6 md:mb-8 bg-white p-3 md:p-6 rounded-2xl shadow">
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap w-full md:flex-1 min-w-0">
-
+        <header className="sbx-header sbx-card--static">
+          <div className="sbx-nav w-full md:flex-1">
             {!isMerchandising && (
               <>
                 <button
+                  type="button"
                   onClick={() => setActiveTab("returns")}
-                  className={`px-3 py-2 md:px-4 md:py-2 rounded-lg text-sm md:text-base ${
-                    activeTab === "returns"
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200"
+                  className={`sbx-nav-item ${
+                    activeTab === "returns" ? "sbx-nav-item--active" : ""
                   }`}
                 >
                   Returns
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab("payments")}
-                  className={`px-3 py-2 md:px-4 md:py-2 rounded-lg text-sm md:text-base ${
-                    activeTab === "payments"
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200"
+                  className={`sbx-nav-item ${
+                    activeTab === "payments" ? "sbx-nav-item--active" : ""
                   }`}
                 >
                   Payments
@@ -358,33 +378,75 @@ export default function Dashboard() {
             )}
             <Link
               to="/deliveries-v3"
-              className={`inline-flex items-center justify-center px-3 py-2 md:px-4 md:py-2 rounded-lg text-sm md:text-base ${
-                location.pathname === "/deliveries-v3"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-200"
+              className={`sbx-nav-item ${
+                location.pathname === "/deliveries-v3" ? "sbx-nav-item--active" : ""
               }`}
             >
               {isMerchandising ? "Supermarket" : "Deliveries"}
             </Link>
 
-            {/* Delivery analytics: allowed roles only — never show to drivers */}
-            {!isMerchandising &&
-              ALLOWED_DASHBOARD_ROLES.includes(normalizeRole(role)) && (
+            {canSeeSupplierLedger && (
               <Link
-                to="/dashboard"
-                className="inline-flex items-center px-3 py-2 md:px-4 md:py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800 text-sm md:text-base font-medium"
+                to="/supplier-ledger"
+                className={`sbx-nav-item ${
+                  location.pathname === "/supplier-ledger"
+                    ? "sbx-nav-item--active"
+                    : ""
+                }`}
               >
-                Delivery dashboard
+                Supplier Ledger
+              </Link>
+            )}
+
+            <Link
+              to="/credit-control"
+              className={`sbx-nav-item ${
+                location.pathname.startsWith("/credit-control")
+                  ? "sbx-nav-item--active"
+                  : ""
+              }`}
+            >
+              Credit Control
+            </Link>
+
+            {!isDriver && !isMerchandising && (
+              <Link
+                to="/executive-dashboard"
+                className={`sbx-nav-item ${
+                  location.pathname === "/executive-dashboard"
+                    ? "sbx-nav-item--active"
+                    : ""
+                }`}
+              >
+                Executive
               </Link>
             )}
 
             {!isDriver && !isMerchandising && (
+              <>
+                <Link to="/notifications" className="sbx-nav-item">
+                  Notifications
+                </Link>
+                <Link to="/activity" className="sbx-nav-item">
+                  Activity
+                </Link>
+              </>
+            )}
+
+            {/* Delivery analytics: allowed roles only — never show to drivers */}
+            {!isMerchandising &&
+              ALLOWED_DASHBOARD_ROLES.includes(normalizeRole(role)) && (
+                <Link to="/dashboard" className="sbx-nav-item">
+                  Delivery dashboard
+                </Link>
+              )}
+
+            {!isDriver && !isMerchandising && (
               <button
+                type="button"
                 onClick={() => setActiveTab("customs")}
-                className={`px-3 py-2 md:px-4 md:py-2 rounded-lg text-sm md:text-base ${
-                  activeTab === "customs"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-200"
+                className={`sbx-nav-item ${
+                  activeTab === "customs" ? "sbx-nav-item--active" : ""
                 }`}
               >
                 Customs
@@ -393,37 +455,36 @@ export default function Dashboard() {
 
             {!isMerchandising && (
               <button
+                type="button"
                 onClick={() => setActiveTab("pickup dedouanement")}
-                className={`px-3 py-2 md:px-4 md:py-2 rounded-lg text-sm md:text-base ${
-                  activeTab === "pickup dedouanement"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-200"
+                className={`sbx-nav-item ${
+                  activeTab === "pickup dedouanement" ? "sbx-nav-item--active" : ""
                 }`}
               >
-                pickup dedouanement
+                Pickup / Dedouanement
               </button>
             )}
-
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:justify-end w-full md:w-auto shrink-0">
-            <div className="text-sm md:text-base lg:text-lg font-semibold">
-              Welcome {usersList.find(u => u.email === user.email)?.name || user.email}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:items-center sm:justify-end w-full md:w-auto shrink-0">
+            <div className="text-sm font-semibold text-slate-800 truncate max-w-[16rem]">
+              {usersList.find((u) => u.email === user.email)?.name || user.email}
             </div>
 
-            <div className="text-sm md:text-base">
-              {isOnline
-                ? <span className="text-green-600">🟢 Online</span>
-                : <span className="text-red-600">🔴 Offline</span>}
-            </div>
+            <span
+              className={`sbx-chip ${isOnline ? "sbx-chip--online" : "sbx-chip--offline"}`}
+              role="status"
+            >
+              <span className="sbx-chip-dot" aria-hidden />
+              {isOnline ? "Online" : "Offline"}
+            </span>
 
             <button
               type="button"
               onClick={() => {
-                window.location.href =
-                  `${window.location.origin}?refresh=${new Date().getTime()}`;
+                window.location.href = `${window.location.origin}?refresh=${new Date().getTime()}`;
               }}
-              className="px-3 py-1 rounded bg-blue-600 text-white"
+              className="sbx-btn sbx-btn--primary"
             >
               Refresh App
             </button>
@@ -435,24 +496,20 @@ export default function Dashboard() {
                 localStorage.removeItem("seaboxxUserRole");
                 logout();
               }}
-              className="bg-red-500 text-white px-4 py-2 rounded-lg w-full sm:w-auto text-sm md:text-base"
+              className="sbx-btn sbx-btn--danger"
             >
               Logout
             </button>
           </div>
-
-        </div>
+        </header>
 
         {/* TABS */}
         {isMerchandising && (
-          <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-700 shadow">
-            <p className="mb-4 text-base">
+          <div className="sbx-card text-center">
+            <p className="mb-4 text-sm text-slate-600">
               Supermarket deliveries use the dedicated Deliveries V3 page.
             </p>
-            <Link
-              to="/deliveries-v3"
-              className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-            >
+            <Link to="/deliveries-v3" className="sbx-btn sbx-btn--primary">
               Open Supermarket
             </Link>
           </div>

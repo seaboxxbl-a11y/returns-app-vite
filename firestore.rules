@@ -114,6 +114,68 @@ service cloud.firestore {
     }
 
     // --- Other collections (existing app behavior; tighten separately) ---
+    match /app_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    match /cc_referenceCustomers/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    match /cc_invoiceClientLinks/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    match /cc_pendingCustomers/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    match /cc_invoices/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    match /cc_importHistory/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    // Sprint 8 — Reminder Engine settings only (local rules; deploy separately).
+    match /cc_customerReminderSettings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    // Sprint 10 — Collection activity timeline (local rules; DO NOT deploy in this sprint).
+    match /cc_collectionActivities/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    // Sprint 11 — Promise To Pay (local rules; DO NOT deploy).
+    match /cc_paymentPromises/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+
+    // Sprint 13 — Saved views (LOCAL ONLY; DO NOT deploy).
+    match /cc_savedViews/{docId} {
+      allow read: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Sprint 13 — Favourite customers (LOCAL ONLY; DO NOT deploy).
+    match /cc_favouriteCustomers/{docId} {
+      allow read: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /users/{userId} {
       allow read, write: if isSignedIn();
     }
@@ -142,6 +204,50 @@ service cloud.firestore {
 
     match /dedouanements/{id} {
       allow read, write: if isSignedIn();
+    }
+
+    // ------------------------------------------------------------------
+    // Seaboxx Analytics (ax_*) — NEW collections only. Existing rules above unchanged.
+    // ------------------------------------------------------------------
+    match /ax_customers/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_suppliers/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_products/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_invoices/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_payments/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_salesTransactions/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_stockSnapshots/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_salespersons/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_importHistory/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
+    }
+    match /ax_importJobs/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isOps();
     }
   }
 }

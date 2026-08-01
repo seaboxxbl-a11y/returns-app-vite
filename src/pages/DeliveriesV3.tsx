@@ -2,15 +2,11 @@ import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "rea
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import {
-  addDoc,
   collection,
-  deleteDoc,
-  doc,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
   where,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -18,6 +14,11 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, db, functions, storage } from "../firebase/firebaseConfig";
 import { buildStoragePathWithYyyyMmDd } from "../utils/clientDocumentPdfBuilders";
 import { normalizeRole } from "../utils/userRole";
+import {
+  createDeliveryDocument,
+  deleteDeliveryDocument,
+  updateDeliveryDocument,
+} from "../deliveries/services/deliveryWriteService";
 
 type DeliveryV3 = {
   id: string;
@@ -204,23 +205,79 @@ export default function DeliveriesV3() {
     }));
   };
 
-  const handleDownload = (url: string, invoice: string, client: string) => {
-    if (!url) return;
+  const resolveOriginalDownloadName = (url: string, fallbackName: string, d: DeliveryV3 & Record<string, unknown>): string => {
+    const fromDoc =
+      String(d.originalName ?? d.fileName ?? d.filename ?? "").trim();
+    if (fromDoc) {
+      return fromDoc.toLowerCase().endsWith(".pdf") ? fromDoc : `${fromDoc}.pdf`;
+    }
 
-    const fileName = `${invoice} - ${client}.pdf`;
+    try {
+      const withoutQuery = String(url || "").split("?")[0];
+      const encodedTail = withoutQuery.split("/").pop() || "";
+      const decodedTail = decodeURIComponent(encodedTail);
+      const afterSlash = decodedTail.includes("/") ? decodedTail.split("/").pop() || "" : decodedTail;
+      const sanitized = afterSlash.replace(/^\d{10,}_/, "").trim();
+      if (sanitized) return sanitized;
+    } catch {
+      // fallback below
+    }
+    return fallbackName;
+  };
+
+  const downloadFile = async (url: string, fileName: string) => {
+    const response = await fetch(url);
+    const blob = await response.blob();
 
     const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
+    const blobUrl = window.URL.createObjectURL(blob);
+    link.href = blobUrl;
+
+    link.download = fileName || "document.pdf";
 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.URL.revokeObjectURL(blobUrl);
   };
 
-  const handleOpenPdf = (url: string) => {
-    if (!url) return;
-    window.open(url, "_blank");
+  const openInNewTab = (url: string) => {
+    const newWindow = window.open("", "_blank");
+
+    if (newWindow) {
+      newWindow.opener = null;
+      newWindow.location.href = url;
+    } else {
+      console.warn("⚠️ Popup blocked, opening in same tab");
+      window.location.href = url;
+    }
+  };
+
+  const handleOpenPdf = async (fileUrl: string) => {
+    console.log("📄 Opening PDF:", fileUrl);
+
+    if (!fileUrl) {
+      console.error("❌ No fileUrl provided");
+      return;
+    }
+
+    try {
+      let finalUrl = fileUrl;
+
+      // Resolve Firebase Storage path if needed
+      if (!fileUrl.startsWith("http")) {
+        const { getDownloadURL, ref } = await import("firebase/storage");
+        const { storage } = await import("../firebase/firebaseConfig");
+
+        const storageRef = ref(storage, fileUrl);
+        finalUrl = await getDownloadURL(storageRef);
+      }
+
+      // ✅ FORCE OPEN (WORKS ON ALL DEVICES)
+      window.location.href = finalUrl;
+    } catch (error) {
+      console.error("❌ Failed to open PDF:", error);
+    }
   };
 
   const openClientSignModal = (delivery: DeliveryV3) => {
@@ -445,7 +502,16 @@ export default function DeliveriesV3() {
   const handleLogidisDeliveryDateChange = async (d: DeliveryV3, isoDate: string) => {
     if (!isLogidisDelivery(d)) return;
     try {
-      await updateDoc(doc(db, "deliveries_v3", d.id), { deliveryDate: isoDate });
+      await updateDeliveryDocument(
+        "deliveries_v3",
+        d.id,
+        { deliveryDate: isoDate },
+        {
+          user: signerNameForAudit || null,
+          previous: { ...d } as unknown as Record<string, unknown>,
+          kind: "generic",
+        }
+      );
     } catch (e) {
       console.error(e);
       alert("Could not save delivery date");
@@ -467,16 +533,25 @@ export default function DeliveriesV3() {
         contentType: file.type.startsWith("image/") ? file.type : "image/jpeg",
       });
       const url = await getDownloadURL(storageRef);
-      await updateDoc(doc(db, "deliveries_v3", d.id), {
-        logidisPhotoUrl: url,
-        fileUrl: url,
-        clientSigned: true,
-        status: "signed",
-        clientSignedAt: serverTimestamp(),
-        clientSignedBy: signerNameForAudit || "unknown",
-        completedAt: serverTimestamp(),
-        visibleUntil: Date.now() + 12 * 60 * 60 * 1000,
-      });
+      await updateDeliveryDocument(
+        "deliveries_v3",
+        d.id,
+        {
+          logidisPhotoUrl: url,
+          fileUrl: url,
+          clientSigned: true,
+          status: "signed",
+          clientSignedAt: serverTimestamp(),
+          clientSignedBy: signerNameForAudit || "unknown",
+          completedAt: serverTimestamp(),
+          visibleUntil: Date.now() + 12 * 60 * 60 * 1000,
+        },
+        {
+          user: signerNameForAudit || null,
+          previous: { ...d } as unknown as Record<string, unknown>,
+          kind: "customer_signature",
+        }
+      );
       if (d.sendToCIM === true) {
         sendToCIMLogidisPlaceholder(url);
       }
@@ -502,20 +577,37 @@ export default function DeliveriesV3() {
       await uploadBytes(storageRef, uploadFile, { contentType: "application/pdf" });
       const downloadURL = await getDownloadURL(storageRef);
 
-      const docRef = await addDoc(collection(db, "deliveries_v3"), {
-        invoice,
-        client,
-        region: uploadRegion,
-        fileUrl: downloadURL,
-        status: "new",
-        createdAt: serverTimestamp(),
-        sendToCIM,
-        deliveryType: uploadDeliveryType,
-      });
+      const docRef = await createDeliveryDocument(
+        "deliveries_v3",
+        {
+          invoice,
+          client,
+          region: uploadRegion,
+          fileUrl: downloadURL,
+          status: "new",
+          createdAt: serverTimestamp(),
+          sendToCIM,
+          deliveryType: uploadDeliveryType,
+        },
+        signerNameForAudit || null
+      );
 
-      await updateDoc(docRef, {
-        fileUrl: downloadURL,
-      });
+      await updateDeliveryDocument(
+        "deliveries_v3",
+        docRef.id,
+        { fileUrl: downloadURL },
+        {
+          user: signerNameForAudit || null,
+          previous: {
+            invoice,
+            client,
+            region: uploadRegion,
+            status: "new",
+            fileUrl: downloadURL,
+          },
+          kind: "generic",
+        }
+      );
 
       setUploadFile(null);
       setSendToCIM(false);
@@ -541,7 +633,12 @@ export default function DeliveriesV3() {
     const confirmDelete = confirm("Delete this delivery?");
     if (!confirmDelete) return;
     try {
-      await deleteDoc(doc(db, "deliveries_v3", item.id));
+      await deleteDeliveryDocument(
+        "deliveries_v3",
+        item.id,
+        { ...item } as unknown as Record<string, unknown>,
+        signerNameForAudit || null
+      );
       alert("Deleted successfully");
     } catch (err) {
       console.error(err);
@@ -608,14 +705,23 @@ export default function DeliveriesV3() {
         const nextFileUrl = String((resp.data as { fileUrl?: string })?.fileUrl ?? "").trim();
         if (!nextFileUrl) throw new Error("Missing fileUrl from backend");
 
-        await updateDoc(doc(db, "deliveries_v3", signing.id), {
-          fileUrl: nextFileUrl,
-          status: "ready",
-          opsSigned: true,
-          opsSignedAt: serverTimestamp(),
-          opsSignedBy: signerNameForAudit || "unknown",
-          deliveryDate: opsDeliveryDate.trim(),
-        });
+        await updateDeliveryDocument(
+          "deliveries_v3",
+          signing.id,
+          {
+            fileUrl: nextFileUrl,
+            status: "ready",
+            opsSigned: true,
+            opsSignedAt: serverTimestamp(),
+            opsSignedBy: signerNameForAudit || "unknown",
+            deliveryDate: opsDeliveryDate.trim(),
+          },
+          {
+            user: signerNameForAudit || null,
+            previous: { ...signing } as unknown as Record<string, unknown>,
+            kind: "ops_signature",
+          }
+        );
       } else {
         const name = clientName.trim();
         if (!name) {
@@ -643,15 +749,24 @@ export default function DeliveriesV3() {
         const nextFileUrl = String((resp.data as { fileUrl?: string })?.fileUrl ?? "").trim();
         if (!nextFileUrl) throw new Error("Missing fileUrl from backend");
 
-        await updateDoc(doc(db, "deliveries_v3", signing.id), {
-          status: "signed",
-          clientSigned: true,
-          clientSignedAt: serverTimestamp(),
-          clientSignedBy: signerNameForAudit || "unknown",
-          fileUrl: nextFileUrl,
-          completedAt: serverTimestamp(),
-          visibleUntil: Date.now() + 12 * 60 * 60 * 1000,
-        });
+        await updateDeliveryDocument(
+          "deliveries_v3",
+          signing.id,
+          {
+            status: "signed",
+            clientSigned: true,
+            clientSignedAt: serverTimestamp(),
+            clientSignedBy: signerNameForAudit || "unknown",
+            fileUrl: nextFileUrl,
+            completedAt: serverTimestamp(),
+            visibleUntil: Date.now() + 12 * 60 * 60 * 1000,
+          },
+          {
+            user: signerNameForAudit || null,
+            previous: { ...signing } as unknown as Record<string, unknown>,
+            kind: "customer_signature",
+          }
+        );
       }
 
       resetSignModal();
@@ -687,7 +802,11 @@ export default function DeliveriesV3() {
             <div>Preview unavailable</div>
             <button
               type="button"
-              onClick={() => window.open(url, "_blank")}
+              onClick={() => {
+                const originalName = "";
+                const fileName = "Invoice.pdf";
+                void downloadFile(url, originalName || fileName || "Invoice.pdf");
+              }}
               style={{
                 marginTop: "10px",
                 padding: "8px 12px",
@@ -716,101 +835,33 @@ export default function DeliveriesV3() {
   };
 
   return (
-    <div
-      style={{
-        padding: "20px",
-        background: "#f5f7fb",
-        minHeight: "100vh",
-      }}
-    >
-      <div
-        style={{
-          margin: "-20px -20px 24px -20px",
-          padding: "20px 24px",
-          minHeight: "80px",
-          background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 45%, #1e3a8a 100%)",
-          color: "#ffffff",
-          boxShadow: "0 6px 24px rgba(30, 58, 138, 0.28)",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexShrink: 0,
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
+    <div className="sbx-ops sbx-fade-in" style={{ padding: 0 }}>
+      <header className="sbx-hero">
+        <div className="sbx-hero__brand">
           <img
             src="/logo.png"
             alt="Seaboxx Logo"
-            style={{ height: 44, width: "auto", display: "block" }}
+            className="sbx-brand-mark"
+            style={{ height: 44 }}
           />
           <button
             type="button"
             onClick={() => void navigate("/")}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "rgba(255,255,255,0.95)",
-              fontSize: "14px",
-              textDecoration: "underline",
-              cursor: "pointer",
-              padding: 0,
-              fontWeight: 500,
-            }}
+            className="sbx-hero__link"
           >
             Return to homepage
           </button>
         </div>
-        <div
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: "50%",
-            transform: "translate(-50%, -50%)",
-            textAlign: "center",
-            pointerEvents: "none",
-            maxWidth: "min(70vw, 28rem)",
-          }}
-        >
-          <h1
-            style={{
-              fontSize: "clamp(1.15rem, 3.5vw, 1.75rem)",
-              fontWeight: 700,
-              margin: 0,
-              lineHeight: 1.2,
-            }}
-          >
-            SEABOXX LTD
-          </h1>
-          <p style={{ margin: "8px 0 0 0", opacity: 0.92, fontSize: "15px" }}>
-            Upload, sign, and track deliveries
-          </p>
+        <div className="sbx-hero__center">
+          <h1 className="sbx-hero__title">SEABOXX LTD</h1>
+          <p className="sbx-hero__sub">Upload, sign, and track deliveries</p>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6 px-4 pb-8 sm:px-5">
         {role !== "driver" && (
-          <section
-            className="space-y-3"
-            style={{
-              background: "#ffffff",
-              borderRadius: "12px",
-              padding: "20px",
-              boxShadow: "0 6px 16px rgba(0,0,0,0.06)",
-              marginBottom: "20px",
-            }}
-          >
-            <h2
-              className="text-gray-800"
-              style={{ fontSize: "18px", fontWeight: "600", marginBottom: "10px" }}
-            >
+          <section className="sbx-card space-y-3">
+            <h2 className="text-base font-semibold text-slate-800">
               Upload PDF
             </h2>
             <div className="flex flex-col md:flex-row gap-3 md:items-center flex-wrap">
@@ -870,22 +921,15 @@ export default function DeliveriesV3() {
           </section>
         )}
 
-        <section
-          className="p-4"
-          style={{
-            background: "#ffffff",
-            borderRadius: "12px",
-            boxShadow: "0 6px 16px rgba(0,0,0,0.06)",
-          }}
-        >
-          <h2
-            className="text-gray-800"
-            style={{ fontSize: "18px", fontWeight: "600", marginBottom: "10px" }}
-          >
+        <section className="sbx-card">
+          <h2 className="mb-3 text-base font-semibold text-slate-800">
             Deliveries
           </h2>
           {loading ? (
-            <p className="text-gray-500">Loading...</p>
+            <div className="flex items-center gap-2 text-sm text-slate-500" role="status">
+              <span className="sbx-spinner" aria-hidden />
+              Loading deliveries…
+            </div>
           ) : (
             <>
               {isDriver && (
@@ -1338,7 +1382,16 @@ export default function DeliveriesV3() {
                                   <div style={{ display: "flex", gap: "10px" }}>
                                     <button
                                       type="button"
-                                      onClick={() => handleOpenPdf(resolveV3FileUrl(d))}
+                                      onClick={() => {
+                                        const fileUrl = resolveV3FileUrl(d);
+                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
+                                        const originalName = resolveOriginalDownloadName(
+                                          fileUrl,
+                                          fileName,
+                                          d as DeliveryV3 & Record<string, unknown>
+                                        );
+                                        handleOpenPdf(fileUrl);
+                                      }}
                                       style={{
                                         background: "#e5e7eb",
                                         padding: "8px 12px",
@@ -1350,13 +1403,16 @@ export default function DeliveriesV3() {
 
                                     <button
                                       type="button"
-                                      onClick={() =>
-                                        void handleDownload(
-                                          resolveV3FileUrl(d),
-                                          d.invoice,
-                                          d.client
-                                        )
-                                      }
+                                      onClick={() => {
+                                        const fileUrl = resolveV3FileUrl(d);
+                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
+                                        const originalName = resolveOriginalDownloadName(
+                                          fileUrl,
+                                          fileName,
+                                          d as DeliveryV3 & Record<string, unknown>
+                                        );
+                                        void downloadFile(fileUrl, originalName || fileName || "Invoice.pdf");
+                                      }}
                                       style={{
                                         background: "#2563eb",
                                         color: "white",
@@ -1398,7 +1454,16 @@ export default function DeliveriesV3() {
                                   <div style={{ display: "flex", gap: "10px" }}>
                                     <button
                                       type="button"
-                                      onClick={() => handleOpenPdf(resolveV3FileUrl(d))}
+                                      onClick={() => {
+                                        const fileUrl = resolveV3FileUrl(d);
+                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
+                                        const originalName = resolveOriginalDownloadName(
+                                          fileUrl,
+                                          fileName,
+                                          d as DeliveryV3 & Record<string, unknown>
+                                        );
+                                        handleOpenPdf(fileUrl);
+                                      }}
                                       style={{
                                         background: "#e5e7eb",
                                         padding: "8px 12px",
@@ -1410,13 +1475,16 @@ export default function DeliveriesV3() {
 
                                     <button
                                       type="button"
-                                      onClick={() =>
-                                        void handleDownload(
-                                          resolveV3FileUrl(d),
-                                          d.invoice,
-                                          d.client
-                                        )
-                                      }
+                                      onClick={() => {
+                                        const fileUrl = resolveV3FileUrl(d);
+                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
+                                        const originalName = resolveOriginalDownloadName(
+                                          fileUrl,
+                                          fileName,
+                                          d as DeliveryV3 & Record<string, unknown>
+                                        );
+                                        void downloadFile(fileUrl, originalName || fileName || "Invoice.pdf");
+                                      }}
                                       style={{
                                         background: "#2563eb",
                                         color: "white",
@@ -1509,9 +1577,9 @@ export default function DeliveriesV3() {
       </div>
 
       {signing && signType && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl rounded-lg bg-white p-4 space-y-3 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-medium">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="sbx-card w-full max-w-3xl space-y-3 max-h-[90vh] overflow-y-auto shadow-sbx-lg">
+            <h3 className="text-lg font-semibold text-slate-900">
               {signType === "ops" ? "OPS Signature" : "Client Signature"}
             </h3>
             <p className="text-sm text-gray-600">
@@ -1626,7 +1694,7 @@ export default function DeliveriesV3() {
                 type="button"
                 onClick={resetSignModal}
                 disabled={savingSign}
-                className="px-3 py-1.5 rounded border border-gray-300"
+                className="sbx-btn sbx-btn--secondary"
               >
                 Cancel
               </button>
@@ -1634,7 +1702,7 @@ export default function DeliveriesV3() {
                 type="button"
                 onClick={() => void handleSaveSignature()}
                 disabled={savingSign}
-                className="px-3 py-1.5 rounded bg-blue-600 text-white disabled:opacity-50"
+                className="sbx-btn sbx-btn--primary"
               >
                 {savingSign ? "Saving..." : "Save Signature"}
               </button>

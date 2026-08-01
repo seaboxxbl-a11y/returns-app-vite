@@ -22,12 +22,12 @@ export default function RouteProgressBar() {
 
   return (
     <div
-      className="pointer-events-none fixed left-0 right-0 top-0 z-[200] h-0.5 overflow-hidden bg-slate-200/80"
+      className="pointer-events-none fixed left-0 right-0 top-0 z-[200] h-0.5 overflow-hidden bg-slate-200/60"
       aria-hidden
     >
       <div
         key={location.key}
-        className="route-progress-bar-fill h-full bg-slate-700"
+        className="route-progress-bar-fill h-full bg-blue-600"
         onAnimationEnd={() => setActive(false)}
       />
     </div>

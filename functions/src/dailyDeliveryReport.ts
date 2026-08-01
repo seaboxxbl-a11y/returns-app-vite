@@ -20,6 +20,12 @@ export const dailyDeliveryReport = functions.pubsub
   .schedule("0 21 * * *")
   .timeZone("Indian/Mauritius")
   .onRun(async () => {
+    const EMAILS_ENABLED = false;
+
+    if (!EMAILS_ENABLED) {
+      console.log("Emails disabled globally");
+      return;
+    }
     if (!gmailUser || !gmailPass) {
       console.error(
         "dailyDeliveryReport: missing GMAIL_USER or GMAIL_PASS; skip send"

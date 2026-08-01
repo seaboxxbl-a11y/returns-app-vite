@@ -83,6 +83,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const sendDocumentToClient = onCall(
   { region: "us-central1", timeoutSeconds: 120, memory: "512MiB" },
   async (request) => {
+    const EMAILS_ENABLED = false;
+
+    if (!EMAILS_ENABLED) {
+      console.log("Emails disabled globally");
+      return;
+    }
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in required.");
     }

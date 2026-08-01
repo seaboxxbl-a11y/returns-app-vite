@@ -1,0 +1,154 @@
+/**
+ * Executive Dashboard dark theme tokens (Sprint A6).
+ * Scoped under .ax-exec — does not affect Credit Control.
+ */
+
+.ax-exec {
+  --ax-bg: var(--sbx-dark-bg, #020617);
+  --ax-card: var(--sbx-dark-card, #0f172a);
+  --ax-border: var(--sbx-dark-border, rgba(148, 163, 184, 0.12));
+  --ax-text: var(--sbx-dark-text, #f1f5f9);
+  --ax-muted: var(--sbx-dark-muted, #94a3b8);
+  --ax-accent: var(--sbx-accent-bright, #22d3ee);
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(167, 139, 250, 0.08), transparent 55%),
+    var(--ax-bg);
+  color: var(--ax-text);
+  padding: 1.25rem 1.25rem 2.5rem;
+  font-family: var(--sbx-font, inherit);
+}
+
+@media (min-width: 768px) {
+  .ax-exec {
+    padding: 1.5rem 1.5rem 2.75rem;
+  }
+}
+
+.ax-exec-inner {
+  margin: 0 auto;
+  max-width: 1600px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ax-exec-card {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+  border: 1px solid var(--ax-border);
+  border-radius: 1rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.ax-exec-kpi:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.35);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.ax-exec-sticky {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  backdrop-filter: blur(10px);
+}
+
+.ax-exec-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.65rem;
+  background: linear-gradient(135deg, #0891b2, #22d3ee);
+  color: #042f2e;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.ax-exec-btn:hover {
+  filter: brightness(1.05);
+}
+
+.ax-exec-btn:active {
+  transform: scale(0.98);
+}
+
+.ax-exec-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.65rem;
+  background: rgba(30, 41, 59, 0.8);
+  color: #e2e8f0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.5rem 0.9rem;
+  ring: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  transition: background 0.15s ease;
+}
+
+.ax-exec-btn-ghost:hover {
+  background: rgba(51, 65, 85, 0.9);
+}
+
+.ax-exec-input {
+  border-radius: 0.55rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #020617;
+  color: #e2e8f0;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8125rem;
+  outline: none;
+}
+
+.ax-exec-input:focus {
+  border-color: rgba(34, 211, 238, 0.5);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.15);
+}
+
+.ax-exec-fade {
+  animation: axExecFade 0.25s ease;
+}
+
+@keyframes axExecFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ax-exec-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.6) 25%,
+    rgba(51, 65, 85, 0.85) 50%,
+    rgba(30, 41, 59, 0.6) 75%
+  );
+  background-size: 200% 100%;
+  animation: axExecShimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes axExecShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ax-exec a:focus-visible,
+.ax-exec button:focus-visible,
+.ax-exec input:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}

@@ -77,6 +77,12 @@ exports.returnAlert = onDocumentCreated("returns/{returnId}", async (event) => {
 exports.sendReturnEmail = onDocumentCreated(
   "returns/{returnId}",
   async (event) => {
+    const EMAILS_ENABLED = false;
+
+    if (!EMAILS_ENABLED) {
+      console.log("Emails disabled globally");
+      return;
+    }
 
     const data = event.data.data();
 
@@ -129,6 +135,12 @@ ${products}
 exports.sendPaymentEmail = onDocumentCreated(
   "payments/{paymentId}",
   async (event) => {
+    const EMAILS_ENABLED = false;
+
+    if (!EMAILS_ENABLED) {
+      console.log("Emails disabled globally");
+      return;
+    }
 
     const data = event.data.data();
 

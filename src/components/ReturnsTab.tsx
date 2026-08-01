@@ -1,14 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
-  collection,
-  addDoc,
-  updateDoc,
-  doc,
   serverTimestamp,
   arrayUnion,
   deleteField,
 } from "firebase/firestore";
-import { db } from "../firebase/firebaseConfig";
 import type { User } from "firebase/auth";
 import { canManageReturns, canUndoAction } from "../utils/userRole";
 import { hasRole } from "../utils/permissions";
@@ -31,6 +26,10 @@ import { compressPhotoFilesForSubmit } from "../utils/submitMedia";
 import { uploadClientDocumentPdf } from "../utils/uploadClientDocumentPdf";
 import { buildReturnReceiptPdfBlob } from "../utils/clientDocumentPdfBuilders";
 import { formatFirestoreDateTime } from "../utils/formatFirestoreDisplay";
+import {
+  createReturnDocument,
+  updateReturnDocument,
+} from "../returns/services/returnWriteService";
 function readOfflineReturnsRaw(): any[] {
   try {
     const raw = localStorage.getItem("offlineReturns");
@@ -447,10 +446,7 @@ try {
   console.time("FIRESTORE_WRITE");
   let docRef;
   try {
-    docRef = await addDoc(collection(db, "returns"), {
-      ...returnData,
-      createdAt: serverTimestamp(),
-    });
+    docRef = await createReturnDocument(returnData);
   } finally {
     console.timeEnd("FIRESTORE_WRITE");
   }
@@ -568,10 +564,18 @@ if (assignDriver === user.email) {
   updateData.collectedAt = serverTimestamp();
 }
 
-await updateDoc(doc(db, "returns", r.id), {
+await updateReturnDocument(
+  r.id,
+  {
     ...statusUndoFieldsBeforeTransition(r.status, user.email),
     ...updateData,
-  });
+  },
+  {
+    previous: { ...r },
+    user: user?.email ?? null,
+    kind: "assign",
+  }
+);
 
 setAssignDriver("");
 
@@ -579,11 +583,19 @@ setAssignDriver("");
 
 const markReturnAtWarehouse = async (r: any) => {
   if (r._offlinePending) return;
-  await updateDoc(doc(db, "returns", r.id), {
-    ...statusUndoFieldsBeforeTransition(r.status, user.email),
-    status: "at_warehouse",
-    atWarehouseAt: serverTimestamp(),
-  });
+  await updateReturnDocument(
+    r.id,
+    {
+      ...statusUndoFieldsBeforeTransition(r.status, user.email),
+      status: "at_warehouse",
+      atWarehouseAt: serverTimestamp(),
+    },
+    {
+      previous: { ...r },
+      user: user?.email ?? null,
+      kind: "at_warehouse",
+    }
+  );
 };
 
 const approveReturn = async (r: any) => {
@@ -591,14 +603,22 @@ const approveReturn = async (r: any) => {
     alert("You do not have permission to approve returns.");
     return;
   }
-  await updateDoc(doc(db, "returns", r.id), {
-    ...statusUndoFieldsBeforeTransition(r.status, user.email),
-    status: "Closed – Approved",
-    approvedBy: user.email,
-    approvedAt: serverTimestamp(),
-    decisionBy: user.email,
-    decisionAt: serverTimestamp(),
-  });
+  await updateReturnDocument(
+    r.id,
+    {
+      ...statusUndoFieldsBeforeTransition(r.status, user.email),
+      status: "Closed – Approved",
+      approvedBy: user.email,
+      approvedAt: serverTimestamp(),
+      decisionBy: user.email,
+      decisionAt: serverTimestamp(),
+    },
+    {
+      previous: { ...r },
+      user: user?.email ?? null,
+      kind: "approve",
+    }
+  );
 };
 
 const rejectReturn = async (r: any) => {
@@ -606,14 +626,22 @@ const rejectReturn = async (r: any) => {
     alert("You do not have permission to reject returns.");
     return;
   }
-  await updateDoc(doc(db, "returns", r.id), {
-    ...statusUndoFieldsBeforeTransition(r.status, user.email),
-    status: "Closed – Rejected",
-    rejectedBy: user.email,
-    rejectedAt: serverTimestamp(),
-    decisionBy: user.email,
-    decisionAt: serverTimestamp(),
-  });
+  await updateReturnDocument(
+    r.id,
+    {
+      ...statusUndoFieldsBeforeTransition(r.status, user.email),
+      status: "Closed – Rejected",
+      rejectedBy: user.email,
+      rejectedAt: serverTimestamp(),
+      decisionBy: user.email,
+      decisionAt: serverTimestamp(),
+    },
+    {
+      previous: { ...r },
+      user: user?.email ?? null,
+      kind: "reject",
+    }
+  );
 };
 
 const undoReturnStatus = async (r: any) => {
@@ -626,13 +654,21 @@ const undoReturnStatus = async (r: any) => {
   if (!confirm(`Revert return status from "${r.status}" to "${prev}"?`)) return;
   const cur = String(r.status ?? "");
   try {
-    await updateDoc(doc(db, "returns", r.id), {
-      status: prev,
-      undoAuditLog: arrayUnion(undoAuditEntry(cur, prev, user.email)),
-      statusUndoPrevious: deleteField(),
-      statusUndoPreviousAt: deleteField(),
-      statusUndoPreviousBy: deleteField(),
-    });
+    await updateReturnDocument(
+      r.id,
+      {
+        status: prev,
+        undoAuditLog: arrayUnion(undoAuditEntry(cur, prev, user.email)),
+        statusUndoPrevious: deleteField(),
+        statusUndoPreviousAt: deleteField(),
+        statusUndoPreviousBy: deleteField(),
+      },
+      {
+        previous: { ...r },
+        user: user?.email ?? null,
+        kind: "undo",
+      }
+    );
   } catch (e) {
     console.error(e);
     alert("Undo failed.");
@@ -718,13 +754,21 @@ const submitDriverCollectionFor = async (r: any) => {
   }
   const sig = canvas.toDataURL("image/png");
   try {
-    await updateDoc(doc(db, "returns", r.id), {
-      ...statusUndoFieldsBeforeTransition(r.status, user.email),
-      status: "Collected",
-      clientSignature: sig,
-      collectedBy: user.email,
-      collectedAt: serverTimestamp(),
-    });
+    await updateReturnDocument(
+      r.id,
+      {
+        ...statusUndoFieldsBeforeTransition(r.status, user.email),
+        status: "Collected",
+        clientSignature: sig,
+        collectedBy: user.email,
+        collectedAt: serverTimestamp(),
+      },
+      {
+        previous: { ...r },
+        user: user?.email ?? null,
+        kind: "collect",
+      }
+    );
     clearSignature();
   } catch (e) {
     console.error(e);
