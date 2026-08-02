@@ -18,6 +18,7 @@ const FIELDS = [
   "customerName",
   "salesperson",
   "category",
+  "customerType",
   "creditTerms",
 ] as const;
 
@@ -41,7 +42,9 @@ export async function planCustomerUpserts(
       customerCode: code,
       customerName: String(row.values.customerName ?? "").trim() || null,
       salesperson: String(row.values.salesperson ?? "").trim() || null,
+      // Canal / sales channel when present on Journal or Customer Master
       category: String(row.values.category ?? "").trim() || null,
+      customerType: String(row.values.customerType ?? "").trim() || null,
       creditTerms: String(row.values.creditTerms ?? "").trim() || null,
       _importJobId: jobId,
       updatedAt: new Date().toISOString(),

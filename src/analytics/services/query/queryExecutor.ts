@@ -79,18 +79,24 @@ function mapSalesDoc(_id: string, data: Record<string, unknown>): AnalyticsFactR
     sign: signed.sign,
     customerCode: str(data.customerCode),
     customerName: str(data.customerName),
-    customerType: str(data.customerType),
-    customerCategory: str(data.customerCategory) || str(data.category),
+    customerType:
+      str(data.customerType) || str(data.customerTypeCode),
+    // Do not treat sales channel (category/canal) as customer category.
+    customerCategory: str(data.customerCategory),
     supplierName: str(data.supplierName),
     productCode: str(data.productCode),
     productName: str(data.productName),
-    productGroup: str(data.productGroup),
+    productGroup: str(data.productGroup) || str(data.rayon),
     brand: str(data.brand),
     collection: str(data.collection),
     salesperson: str(data.salesperson),
     country: str(data.country),
     warehouse: str(data.warehouse),
-    category: str(data.category),
+    category: str(data.category) || str(data.canal) || str(data.canalDeVente),
+    unitPrice: safeNumber(data.unitPrice),
+    discount: safeNumber(data.discount),
+    cost: safeNumber(data.cost),
+    unitCost: safeNumber(data.unitCost),
     rawAmount: signed.rawAmount,
     amount: signed.amount,
     rawMargin: signed.rawMargin,
@@ -142,6 +148,10 @@ function mapInvoiceDoc(data: Record<string, unknown>): AnalyticsFactRow {
     country: null,
     warehouse: null,
     category: null,
+    unitPrice: 0,
+    discount: 0,
+    cost: 0,
+    unitCost: 0,
     rawAmount: signed.rawAmount,
     amount: signed.amount,
     rawMargin: 0,
@@ -181,6 +191,10 @@ function mapPaymentDoc(data: Record<string, unknown>): AnalyticsFactRow {
     country: null,
     warehouse: null,
     category: null,
+    unitPrice: 0,
+    discount: 0,
+    cost: 0,
+    unitCost: 0,
     rawAmount: 0,
     amount: 0,
     rawMargin: 0,
@@ -222,6 +236,10 @@ function mapStockDoc(data: Record<string, unknown>): AnalyticsFactRow {
     country: null,
     warehouse: str(data.warehouseCode) || str(data.warehouse),
     category: null,
+    unitPrice: unitValue,
+    discount: 0,
+    cost: 0,
+    unitCost: unitValue,
     rawAmount: 0,
     amount: 0,
     rawMargin: 0,
@@ -280,13 +298,17 @@ function enrichFact(row: AnalyticsFactRow, maps: EnrichMaps): AnalyticsFactRow {
     const c = maps.customersByCode.get(row.customerCode.toLowerCase());
     if (c) {
       next.customerName = next.customerName || str(c.customerName);
-      next.customerCategory =
-        next.customerCategory || str(c.category) || str(c.customerCategory);
       next.customerType =
         next.customerType ||
-        str(c.customerType) ||
-        str(c.category) ||
-        str(c.canal);
+        str(c.customerType);
+      // Prefer explicit type; do not overwrite with canal/category (sales channel).
+      if (!next.customerCategory) {
+        next.customerCategory =
+          str(c.category) || str(c.customerCategory) || str(c.canal);
+      }
+      if (!next.category) {
+        next.category = str(c.canal) || str(c.category);
+      }
       next.salesperson = next.salesperson || str(c.salesperson);
       next.country = next.country || str(c.country);
     }

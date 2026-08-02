@@ -177,7 +177,13 @@ export type AnalyticsFactRow = {
   salesperson: string | null;
   country: string | null;
   warehouse: string | null;
+  /** Sales channel / canal (Journal CANAL_DE_VENTE). */
   category: string | null;
+  unitPrice: number;
+  discount: number;
+  /** Line cost (DPA_TOTAL_HT). */
+  cost: number;
+  unitCost: number;
   /** Raw (unsigned) amount from source. */
   rawAmount: number;
   /** Signed net contribution (credit notes negative). */

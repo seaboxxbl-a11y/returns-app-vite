@@ -19,6 +19,7 @@ const FIELDS = [
   "brand",
   "collection",
   "supplierName",
+  "productGroup",
 ] as const;
 
 export function productKeyFromRow(row: ParsedRow): string | null {
@@ -50,6 +51,8 @@ export async function planProductUpserts(
       brand: String(row.values.brand ?? "").trim() || null,
       collection: String(row.values.collection ?? "").trim() || null,
       supplierName: String(row.values.supplierName ?? "").trim() || null,
+      // Rayon
+      productGroup: String(row.values.productGroup ?? "").trim() || null,
       _importJobId: jobId,
       updatedAt: new Date().toISOString(),
     };

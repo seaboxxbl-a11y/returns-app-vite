@@ -89,6 +89,9 @@ const SHARED = {
       "sales rep",
       "rep",
       "agent",
+      "nom vendeur",
+      "code vendeur",
+      "salesman",
     ],
     false
   ),
@@ -105,6 +108,10 @@ const SHARED = {
       "ref",
       "reference",
       "référence",
+      "ref article",
+      "code modele",
+      "code modèle",
+      "code produit",
     ],
     false
   ),
@@ -227,13 +234,126 @@ const SHARED = {
       "site",
       "depot",
       "dépôt",
+      // FirstMag boutique (not salesperson)
+      "btq",
+      "nombout",
+      "nom bout",
+      "boutique",
+      "magasin",
+      "store",
+      "point de vente",
     ],
     false
   ),
+  /** Sales channel / canal (distinct from customer type). */
   category: def(
     "category",
-    ["category", "categorie", "catégorie", "cat client", "canal de vente"],
+    [
+      "category",
+      "categorie",
+      "catégorie",
+      "cat client",
+      "canal de vente",
+      "canal_de_vente",
+      "canaldevente",
+      "sales channel",
+      "channel",
+      "canal",
+    ],
     false
+  ),
+  customerType: def(
+    "customerType",
+    [
+      "customer type",
+      "client type",
+      "type client",
+      "type_client",
+      "client_type",
+      "typologie client",
+      "typologie",
+    ],
+    false
+  ),
+  customerTypeCode: def(
+    "customerTypeCode",
+    [
+      "client type code",
+      "client_type_code",
+      "customer type code",
+      "type client code",
+      "code type client",
+    ],
+    false
+  ),
+  /** Rayon / product group (FirstMag RAYON). */
+  productGroup: def(
+    "productGroup",
+    [
+      "product group",
+      "productgroup",
+      "groupe produit",
+      "groupe article",
+      "rayon",
+      "department",
+      "département",
+      "departement",
+      "section",
+    ],
+    false
+  ),
+  /** Line cost (FirstMag DPA_TOTAL_HT). */
+  cost: def(
+    "cost",
+    [
+      "cost",
+      "cout",
+      "coût",
+      "cost amount",
+      "cout total",
+      "coût total",
+      "dpa total ht",
+      "dpa_total_ht",
+      "dpatotalht",
+      "cout ht",
+      "coût ht",
+      "purchase cost",
+    ],
+    false,
+    "number"
+  ),
+  /** Unit cost (FirstMag DPA_HT). */
+  unitCost: def(
+    "unitCost",
+    [
+      "unit cost",
+      "cout unitaire",
+      "coût unitaire",
+      "dpa ht",
+      "dpa_ht",
+      "dpaht",
+      "dpa",
+      "cost price",
+      "prix revient",
+      "prix de revient",
+    ],
+    false,
+    "number"
+  ),
+  discount: def(
+    "discount",
+    [
+      "discount",
+      "remise",
+      "rabais",
+      "discount amount",
+      "montant remise",
+      "remise ht",
+      "% remise",
+      "pct remise",
+    ],
+    false,
+    "number"
   ),
   creditTerms: def(
     "creditTerms",
@@ -279,6 +399,7 @@ export const COLUMN_ALIASES_BY_SOURCE: Record<
     { ...SHARED.customerName, required: true },
     SHARED.salesperson,
     SHARED.category,
+    SHARED.customerType,
     SHARED.creditTerms,
   ],
   journalDeVente: [
@@ -286,12 +407,19 @@ export const COLUMN_ALIASES_BY_SOURCE: Record<
     SHARED.invoiceNumber,
     SHARED.customerCode,
     SHARED.customerName,
+    SHARED.customerType,
+    SHARED.customerTypeCode,
+    SHARED.category,
     SHARED.productCode,
     SHARED.productName,
+    SHARED.productGroup,
     SHARED.quantity,
     SHARED.unitPrice,
     SHARED.amount,
+    SHARED.discount,
     SHARED.margin,
+    SHARED.cost,
+    SHARED.unitCost,
     SHARED.salesperson,
     SHARED.brand,
     SHARED.collection,

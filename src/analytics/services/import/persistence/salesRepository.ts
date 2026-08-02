@@ -92,13 +92,25 @@ export async function planSalesUpserts(
       date: date || null,
       customerCode: String(row.values.customerCode ?? "").trim() || null,
       customerName: String(row.values.customerName ?? "").trim() || null,
+      customerType: String(row.values.customerType ?? "").trim() || null,
+      customerTypeCode:
+        String(row.values.customerTypeCode ?? "").trim() || null,
+      // Sales channel / canal de vente
+      category: String(row.values.category ?? "").trim() || null,
       productCode: String(row.values.productCode ?? "").trim() || null,
       productName: String(row.values.productName ?? "").trim() || null,
+      // Rayon
+      productGroup: String(row.values.productGroup ?? "").trim() || null,
       quantity,
       unitPrice,
       amount,
+      discount:
+        typeof row.values.discount === "number" ? row.values.discount : null,
       margin:
         typeof row.values.margin === "number" ? row.values.margin : null,
+      cost: typeof row.values.cost === "number" ? row.values.cost : null,
+      unitCost:
+        typeof row.values.unitCost === "number" ? row.values.unitCost : null,
       salesperson: String(row.values.salesperson ?? "").trim() || null,
       brand: String(row.values.brand ?? "").trim() || null,
       collection: String(row.values.collection ?? "").trim() || null,
@@ -118,10 +130,23 @@ export async function planSalesUpserts(
         "quantity",
         "unitPrice",
         "amount",
+        "discount",
         "margin",
+        "cost",
+        "unitCost",
         "customerCode",
+        "customerName",
+        "customerType",
+        "customerTypeCode",
+        "category",
         "productCode",
+        "productName",
+        "productGroup",
         "salesperson",
+        "brand",
+        "collection",
+        "supplierName",
+        "warehouse",
       ]);
       if (changedFields.length) {
         ops.push(setMergeOp(ANALYTICS_COLLECTIONS.salesTransactions, id, data));
