@@ -41,6 +41,12 @@ const SHARED = {
       "numero facture",
       "n° facture",
       "no. facture",
+      // FirstMag Journal de Vente
+      "ticket",
+      "ticket number",
+      "n ticket",
+      "no ticket",
+      "num ticket",
     ],
     false
   ),
@@ -116,6 +122,10 @@ const SHARED = {
       "libelle",
       "libellé",
       "label",
+      // FirstMag Journal de Vente
+      "modele",
+      "modèle",
+      "model",
     ],
     false
   ),
@@ -179,6 +189,10 @@ const SHARED = {
       "pu",
       "prix ht",
       "tarif",
+      // FirstMag Journal de Vente
+      "prix vente ht",
+      "prix_vente_ht",
+      "prixventeht",
     ],
     false,
     "number"
