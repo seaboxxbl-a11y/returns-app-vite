@@ -5,7 +5,7 @@
 
 import type { AnalyticsImportSourceType } from "../../models/import";
 import type { ParserResult, ParserValidationIssue } from "../../models/parser";
-import { getSoftRequiredGroups } from "./columnAliases";
+import { getSoftRequiredGroups, COLUMN_ALIASES_BY_SOURCE } from "./columnAliases";
 import { mapHeaderRow } from "./columnMapper";
 import {
   loadWorkbookFromBuffer,
@@ -18,6 +18,7 @@ import { buildPreviewRows } from "./previewBuilder";
 import { parseDataRows, parseDataRowsChunked } from "./rowParser";
 import { buildStatistics } from "./statisticsBuilder";
 import { detectWorksheet } from "./worksheetDetector";
+import { runImportDataQualityChecks } from "../import/dataQualityChecks";
 
 export type ParseProgress = {
   phase: string;
@@ -76,8 +77,22 @@ async function finalizeParse(
   onProgress?.({ phase: "Detecting headers", percent: 25 });
   const header = detectHeaderRow(matrix, sourceType);
   if (!header.found) {
+    const bestRow = matrix[header.headerRowIndex] ?? [];
+    const mapping = mapHeaderRow(bestRow, sourceType);
+    const expected = COLUMN_ALIASES_BY_SOURCE[sourceType].map((d) => d.field);
+    const matched = [...mapping.mappedFields];
+    const unmatchedExpected = expected.filter((f) => !mapping.mappedFields.has(f));
+    const seenHeaders = bestRow
+      .map((c) => String(c ?? "").trim())
+      .filter(Boolean);
     throw new AnalyticsParserError(
-      "Could not detect a header row with known column aliases.",
+      [
+        "Could not detect a header row with known column aliases.",
+        `Best candidate row ${header.headerRowIndex + 1} scored ${header.score} (need ≥ 2).`,
+        `Headers seen: ${seenHeaders.join(" | ") || "(none)"}`,
+        `Matched fields: ${matched.join(", ") || "(none)"}`,
+        `Expected fields not matched: ${unmatchedExpected.join(", ") || "(none)"}`,
+      ].join(" "),
       "missing_columns"
     );
   }
@@ -153,6 +168,9 @@ async function finalizeParse(
       );
 
   issues.push(...batch.issues);
+  if (sourceType === "journalDeVente") {
+    issues.push(...runImportDataQualityChecks(batch.rows));
+  }
 
   onProgress?.({ phase: "Building statistics", percent: 90 });
   const statistics = buildStatistics(batch.rows, batch.ignored);

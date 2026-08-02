@@ -1,5 +1,7 @@
 /**
  * Filter engine (Sprint A5).
+ * Dimensional filters and date bounds are separable so the calculation
+ * engine can apply dimensions once, then partition by period.
  */
 
 import type { AnalyticsFactRow, AnalyticsFilter } from "./queryTypes";
@@ -9,18 +11,14 @@ import {
   resolveDateBounds,
 } from "./queryHelpers";
 
-export function applyFilters(
+/** Dimension + search filters only (ignores dateFrom / dateTo). */
+export function applyDimensionalFilters(
   rows: AnalyticsFactRow[],
   filters: AnalyticsFilter | undefined
 ): AnalyticsFactRow[] {
   if (!filters) return rows;
-  const { from, to } = resolveDateBounds(filters);
-
   const out: AnalyticsFactRow[] = [];
   for (const row of rows) {
-    if (from && (!row.date || row.date < from)) continue;
-    if (to && (!row.date || row.date > to)) continue;
-
     if (!inList(row.supplierName, filters.suppliers)) continue;
     if (!inList(row.brand, filters.brands)) continue;
     if (!inList(row.collection, filters.collections)) continue;
@@ -35,9 +33,7 @@ export function applyFilters(
     if (!inList(row.country, filters.countries)) continue;
     if (!inList(row.warehouse, filters.warehouses)) continue;
     if (!inList(row.invoiceNumber, filters.invoices)) continue;
-
     if (filters.stockOnly && row.source !== "stock") continue;
-
     if (
       !matchesSearch(
         [
@@ -56,8 +52,33 @@ export function applyFilters(
     ) {
       continue;
     }
-
     out.push(row);
   }
   return out;
+}
+
+/** Date bounds only (from/to inclusive ISO strings). */
+export function applyDateFilters(
+  rows: AnalyticsFactRow[],
+  dateFrom?: string | null,
+  dateTo?: string | null
+): AnalyticsFactRow[] {
+  if (!dateFrom && !dateTo) return rows;
+  const out: AnalyticsFactRow[] = [];
+  for (const row of rows) {
+    if (dateFrom && (!row.date || row.date < dateFrom)) continue;
+    if (dateTo && (!row.date || row.date > dateTo)) continue;
+    out.push(row);
+  }
+  return out;
+}
+
+/** Full filter pass — dimensions + dates (legacy / one-shot consumers). */
+export function applyFilters(
+  rows: AnalyticsFactRow[],
+  filters: AnalyticsFilter | undefined
+): AnalyticsFactRow[] {
+  if (!filters) return rows;
+  const { from, to } = resolveDateBounds(filters);
+  return applyDateFilters(applyDimensionalFilters(rows, filters), from, to);
 }

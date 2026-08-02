@@ -19,7 +19,11 @@ export type AnalyticsMetricId =
   | "outstanding"
   | "payments"
   | "stock"
-  | "inventoryValue";
+  | "inventoryValue"
+  | "averageSellingPrice"
+  | "averageMargin"
+  | "cost"
+  | "grossProfit";
 
 export type AnalyticsGroupId =
   | "day"

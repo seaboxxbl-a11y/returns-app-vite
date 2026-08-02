@@ -11,7 +11,6 @@ import type {
 } from "./queryTypes";
 import {
   dayKey,
-  fiscalYearKey,
   monthKey,
   parseIsoDate,
   quarterKey,
@@ -27,7 +26,7 @@ import {
 export function groupKeyForRow(
   row: AnalyticsFactRow,
   groupBy: AnalyticsGroupId,
-  fiscalYearStartMonth = 7
+  _fiscalYearStartMonth = 7
 ): { key: string; label: string } {
   const d = row.date ? parseIsoDate(row.date) : null;
   switch (groupBy) {

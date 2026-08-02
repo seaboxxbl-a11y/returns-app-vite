@@ -8,10 +8,12 @@ import {
   type ExecutiveDashboardBundle,
   type ExecutiveDashboardFilters,
   type ExecutiveDatePreset,
+  type ExecutiveComparisonMode,
 } from "../services/executiveDashboardService";
 
 const DEFAULT_FILTERS: ExecutiveDashboardFilters = {
-  preset: "thisMonth",
+  preset: "all",
+  comparisonMode: "none",
 };
 
 export function useExecutiveDashboard() {
@@ -50,7 +52,15 @@ export function useExecutiveDashboard() {
   }, []);
 
   const setPreset = useCallback((preset: ExecutiveDatePreset) => {
-    setDraft((prev) => ({ ...prev, preset }));
+    setDraft((prev) => ({
+      ...prev,
+      preset,
+      comparisonMode: "none",
+    }));
+  }, []);
+
+  const setComparisonMode = useCallback((comparisonMode: ExecutiveComparisonMode) => {
+    setDraft((prev) => ({ ...prev, comparisonMode }));
   }, []);
 
   return {
@@ -63,6 +73,7 @@ export function useExecutiveDashboard() {
     applyFilters,
     clearFilters,
     setPreset,
+    setComparisonMode,
     reload: () => reload(applied),
   };
 }

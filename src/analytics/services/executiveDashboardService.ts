@@ -1,6 +1,7 @@
 /**
  * Executive Dashboard service (Sprint A6).
- * Query construction + demo facts only. No metric calculations.
+ * Query construction + optional demo facts only when warehouse is empty.
+ * All KPI / chart / table numbers come from buildDashboardCube (one filtered dataset).
  */
 
 import type {
@@ -8,9 +9,15 @@ import type {
   AnalyticsFilter,
   AnalyticsQuery,
   AnalyticsResult,
-} from "../query/queryTypes";
-import { runAnalyticsQuery } from "../query/queryEngine";
-import { applyCreditNoteToMeasures } from "../query/creditNoteEngine";
+} from "./query/queryTypes";
+import {
+  buildDashboardCube,
+  type ValidationSnapshot,
+} from "./query/calculationEngine";
+import { loadAnalyticsFacts } from "./query/queryExecutor";
+import { applyFilters } from "./query/filterEngine";
+import { applyCreditNoteToMeasures } from "./query/creditNoteEngine";
+import { toIsoDate } from "./query/queryHelpers";
 
 export type ExecutiveDatePreset =
   | "today"
@@ -21,12 +28,39 @@ export type ExecutiveDatePreset =
   | "lastMonth"
   | "thisQuarter"
   | "lastQuarter"
+  | "thisYear"
+  | "lastYear"
   | "thisFiscalYear"
   | "lastFiscalYear"
+  | "all"
   | "custom";
+
+/** Comparison overlays on the same KPI cards / charts. */
+export type ExecutiveComparisonMode =
+  | "none"
+  | "thisYearVsLastYear"
+  | "thisMonthVsSameMonthLastYear"
+  | "customVsCustom";
 
 export type ExecutiveDashboardFilters = AnalyticsFilter & {
   preset?: ExecutiveDatePreset;
+  comparisonMode?: ExecutiveComparisonMode;
+  /** Custom Range A (when comparisonMode === customVsCustom). */
+  compareFromA?: string | null;
+  compareToA?: string | null;
+  /** Custom Range B. */
+  compareFromB?: string | null;
+  compareToB?: string | null;
+};
+
+export type ExecutiveFilterOptions = {
+  customers: string[];
+  suppliers: string[];
+  salespersons: string[];
+  products: string[];
+  brands: string[];
+  collections: string[];
+  customerTypes: string[];
 };
 
 const EXEC_METRICS: AnalyticsQuery["metrics"] = [
@@ -40,11 +74,11 @@ const EXEC_METRICS: AnalyticsQuery["metrics"] = [
   "clients",
   "averageTicket",
   "quantity",
+  "averageSellingPrice",
+  "averageMargin",
+  "cost",
+  "grossProfit",
 ];
-
-function iso(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 
 function startOfWeek(d: Date): Date {
   const x = new Date(d);
@@ -62,11 +96,11 @@ export function filtersFromPreset(
   fiscalStartMonth = 7
 ): AnalyticsFilter {
   const now = new Date();
-  const today = iso(now);
+  const today = toIsoDate(now);
 
   const range = (from: Date, to: Date): AnalyticsFilter => ({
-    dateFrom: iso(from),
-    dateTo: iso(to),
+    dateFrom: toIsoDate(from),
+    dateTo: toIsoDate(to),
     datePreset: "custom",
     fiscalYearStartMonth: fiscalStartMonth,
   });
@@ -104,18 +138,33 @@ export function filtersFromPreset(
       const end = new Date(now.getFullYear(), q + 3, 0);
       return range(start, end);
     }
+    case "thisYear":
+      return range(new Date(now.getFullYear(), 0, 1), now);
+    case "lastYear": {
+      const y = now.getFullYear() - 1;
+      return range(new Date(y, 0, 1), new Date(y, 11, 31));
+    }
     case "thisFiscalYear": {
       const m = now.getMonth() + 1;
-      const y = m >= fiscalStartMonth ? now.getFullYear() : now.getFullYear() - 1;
+      const y =
+        m >= fiscalStartMonth ? now.getFullYear() : now.getFullYear() - 1;
       return range(new Date(y, fiscalStartMonth - 1, 1), now);
     }
     case "lastFiscalYear": {
       const m = now.getMonth() + 1;
-      const y = m >= fiscalStartMonth ? now.getFullYear() : now.getFullYear() - 1;
+      const y =
+        m >= fiscalStartMonth ? now.getFullYear() : now.getFullYear() - 1;
       const start = new Date(y - 1, fiscalStartMonth - 1, 1);
       const end = new Date(y, fiscalStartMonth - 1, 0);
       return range(start, end);
     }
+    case "all":
+      return {
+        dateFrom: null,
+        dateTo: null,
+        datePreset: "custom",
+        fiscalYearStartMonth: fiscalStartMonth,
+      };
     case "custom":
       return {
         dateFrom: custom?.from || null,
@@ -128,32 +177,193 @@ export function filtersFromPreset(
   }
 }
 
+function distinctSorted(
+  rows: AnalyticsFactRow[],
+  pick: (r: AnalyticsFactRow) => string | null | undefined
+): string[] {
+  const set = new Set<string>();
+  for (const r of rows) {
+    const v = pick(r);
+    if (v && v.trim() && v !== "Unknown") set.add(v.trim());
+  }
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+
+export function extractFilterOptions(
+  facts: AnalyticsFactRow[]
+): ExecutiveFilterOptions {
+  // Prefer transactional facts for filter lists (sales / invoices / payments).
+  const source = facts.filter(
+    (f) => f.source === "sales" || f.source === "invoice" || f.source === "payment"
+  );
+  const pool = source.length ? source : facts;
+  return {
+    customers: distinctSorted(
+      pool,
+      (r) => r.customerName || r.customerCode
+    ),
+    suppliers: distinctSorted(facts, (r) => r.supplierName),
+    salespersons: distinctSorted(pool, (r) => r.salesperson),
+    products: distinctSorted(pool, (r) => r.productName || r.productCode),
+    brands: distinctSorted(facts, (r) => r.brand),
+    collections: distinctSorted(facts, (r) => r.collection),
+    customerTypes: distinctSorted(pool, (r) => r.customerType),
+  };
+}
+
+function dimFilters(ui: ExecutiveDashboardFilters): AnalyticsFilter {
+  return {
+    suppliers: ui.suppliers,
+    brands: ui.brands,
+    collections: ui.collections,
+    customers: ui.customers,
+    customerTypes: ui.customerTypes,
+    salespersons: ui.salespersons,
+    products: ui.products,
+    searchText: ui.searchText,
+  };
+}
+
+/**
+ * Resolve primary + comparison date windows for the executive comparison modes.
+ * Reuses existing query metrics — does not redefine business formulas.
+ */
+export function resolveExecutiveComparison(
+  ui: ExecutiveDashboardFilters
+): {
+  filters: AnalyticsFilter;
+  comparison: AnalyticsQuery["comparison"];
+  comparisonFilters?: AnalyticsFilter;
+  comparisonLabel: string | null;
+} {
+  const dims = dimFilters(ui);
+  const mode = ui.comparisonMode ?? "none";
+  const now = new Date();
+
+  if (mode === "thisYearVsLastYear") {
+    const curStart = new Date(now.getFullYear(), 0, 1);
+    const prevStart = new Date(now.getFullYear() - 1, 0, 1);
+    const prevEnd = new Date(
+      now.getFullYear() - 1,
+      now.getMonth(),
+      now.getDate()
+    );
+    return {
+      filters: {
+        ...dims,
+        dateFrom: toIsoDate(curStart),
+        dateTo: toIsoDate(now),
+        datePreset: "custom",
+      },
+      comparison: "yearVsYear",
+      comparisonFilters: {
+        ...dims,
+        dateFrom: toIsoDate(prevStart),
+        dateTo: toIsoDate(prevEnd),
+        datePreset: "custom",
+      },
+      comparisonLabel: "This Year vs Last Year",
+    };
+  }
+
+  if (mode === "thisMonthVsSameMonthLastYear") {
+    const curStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const prevStart = new Date(now.getFullYear() - 1, now.getMonth(), 1);
+    const prevEnd = new Date(
+      now.getFullYear() - 1,
+      now.getMonth(),
+      now.getDate()
+    );
+    // Cap previous end at last day of that month
+    const lastPrev = new Date(now.getFullYear() - 1, now.getMonth() + 1, 0);
+    const prevTo = prevEnd > lastPrev ? lastPrev : prevEnd;
+    return {
+      filters: {
+        ...dims,
+        dateFrom: toIsoDate(curStart),
+        dateTo: toIsoDate(now),
+        datePreset: "custom",
+      },
+      comparison: "customVsCustom",
+      comparisonFilters: {
+        ...dims,
+        dateFrom: toIsoDate(prevStart),
+        dateTo: toIsoDate(prevTo),
+        datePreset: "custom",
+      },
+      comparisonLabel: "This Month vs Same Month Last Year",
+    };
+  }
+
+  if (mode === "customVsCustom") {
+    const today = toIsoDate(now);
+    return {
+      filters: {
+        ...dims,
+        dateFrom: ui.compareFromA || null,
+        dateTo: ui.compareToA || today,
+        datePreset: "custom",
+      },
+      comparison: "customVsCustom",
+      comparisonFilters: {
+        ...dims,
+        dateFrom: ui.compareFromB || null,
+        dateTo: ui.compareToB || today,
+        datePreset: "custom",
+      },
+      comparisonLabel: "Custom Range A vs Custom Range B",
+    };
+  }
+
+  // No comparison overlay — use date preset. Do NOT invent a previous window.
+  const preset = ui.preset ?? "all";
+  return {
+    filters: {
+      ...filtersFromPreset(preset, {
+        from: ui.dateFrom || undefined,
+        to: ui.dateTo || undefined,
+      }),
+      ...dims,
+    },
+    comparison: "none",
+    comparisonLabel: null,
+  };
+}
+
 export function buildExecutiveOverviewQuery(
-  filters: AnalyticsFilter
+  filters: AnalyticsFilter,
+  comparison: AnalyticsQuery["comparison"] = "previousPeriod",
+  comparisonFilters?: AnalyticsFilter
 ): Partial<AnalyticsQuery> {
   return {
     metrics: EXEC_METRICS,
     groupBy: ["month"],
     filters,
-    comparison: "previousPeriod",
+    comparison,
+    comparisonFilters,
     limit: 24,
   };
 }
 
 export function buildExecutiveGroupedQuery(
   filters: AnalyticsFilter,
-  groupBy: AnalyticsQuery["groupBy"]
+  groupBy: AnalyticsQuery["groupBy"],
+  comparison: AnalyticsQuery["comparison"] = "none",
+  comparisonFilters?: AnalyticsFilter
 ): Partial<AnalyticsQuery> {
   return {
     metrics: ["netRevenue", "margin", "quantity", "tickets", "clients"],
     groupBy,
     filters,
-    comparison: "none",
+    comparison,
+    comparisonFilters,
     limit: 10,
   };
 }
 
-function fact(partial: Partial<AnalyticsFactRow> & { invoiceNumber: string; amount: number }): AnalyticsFactRow {
+function fact(
+  partial: Partial<AnalyticsFactRow> & { invoiceNumber: string; amount: number }
+): AnalyticsFactRow {
   const signed = applyCreditNoteToMeasures(partial.invoiceNumber, {
     amount: partial.amount,
     margin: partial.margin ?? partial.amount * 0.28,
@@ -203,7 +413,7 @@ function fact(partial: Partial<AnalyticsFactRow> & { invoiceNumber: string; amou
   };
 }
 
-/** Demo facts for empty warehouse — consumed only via runAnalyticsQuery({ facts }). */
+/** Demo facts for empty warehouse — never used when ax_* data exists. */
 export function buildExecutiveDemoFacts(): AnalyticsFactRow[] {
   const customers = [
     ["C101", "Ocean Retail Ltd", "Retail"],
@@ -212,7 +422,12 @@ export function buildExecutiveDemoFacts(): AnalyticsFactRow[] {
     ["C104", "Coral Boutique", "Retail"],
     ["C105", "Palm Resorts", "HORECA"],
   ] as const;
-  const suppliers = ["Maison Nord", "Vineyard Co", "Atlantic Spirits", "Local Farms"];
+  const suppliers = [
+    "Maison Nord",
+    "Vineyard Co",
+    "Atlantic Spirits",
+    "Local Farms",
+  ];
   const collections = ["Classic", "Premium", "Seasonal", "Reserve"];
   const brands = ["Seaboxx", "Atoll", "Lagoon"];
   const reps = ["A. Persand", "S. Ram", "N. Joy"];
@@ -239,9 +454,9 @@ export function buildExecutiveDemoFacts(): AnalyticsFactRow[] {
       const inv = `V${String(300000 + m * 100 + i).padStart(6, "0")}`;
       rows.push(
         fact({
-          date: iso(day),
+          date: toIsoDate(day),
           invoiceNumber: inv,
-          amount: 8000 + ((m + 1) * 1200) + i * 350,
+          amount: 8000 + (m + 1) * 1200 + i * 350,
           margin: 2500 + m * 200 + i * 40,
           quantity: 20 + i,
           customerCode: c[0],
@@ -258,7 +473,7 @@ export function buildExecutiveDemoFacts(): AnalyticsFactRow[] {
       if (i % 7 === 0) {
         rows.push(
           fact({
-            date: iso(day),
+            date: toIsoDate(day),
             invoiceNumber: `R${String(1000 + m * 10 + i).padStart(6, "0")}`,
             amount: 1000 + i * 50,
             margin: 200,
@@ -288,67 +503,88 @@ export type ExecutiveDashboardBundle = {
   byCollection: AnalyticsResult;
   byCustomerType: AnalyticsResult;
   bySalesperson: AnalyticsResult;
+  /** Filtered sales/invoice lines behind every widget (for drill-down). */
+  filteredTransactions: import("./query/queryTypes").AnalyticsFactRow[];
   usingDemoData: boolean;
+  filterOptions: ExecutiveFilterOptions;
+  comparisonLabel: string | null;
+  factCount: number;
+  salesFactCount: number;
+  /** Dev validation snapshot — same filtered dataset as every widget. */
+  validation: ValidationSnapshot;
 };
 
 /**
- * Load executive dashboard datasets exclusively via runAnalyticsQuery.
+ * Load executive dashboard from ONE filtered transaction dataset.
+ * All KPIs, charts, and tables are projections of that dataset.
  */
 export async function loadExecutiveDashboard(
   uiFilters: ExecutiveDashboardFilters
 ): Promise<ExecutiveDashboardBundle> {
-  const preset = uiFilters.preset ?? "thisMonth";
-  const base = {
-    ...filtersFromPreset(preset, {
-      from: uiFilters.dateFrom || undefined,
-      to: uiFilters.dateTo || undefined,
-    }),
-    suppliers: uiFilters.suppliers,
-    brands: uiFilters.brands,
-    collections: uiFilters.collections,
-    customers: uiFilters.customers,
-    customerTypes: uiFilters.customerTypes,
-    salespersons: uiFilters.salespersons,
-    products: uiFilters.products,
-    searchText: uiFilters.searchText,
-  };
+  const liveFacts = await loadAnalyticsFacts();
+  const salesFactCount = liveFacts.filter((f) => f.source === "sales").length;
+  const usingDemoData = liveFacts.length === 0;
+  const facts = usingDemoData ? buildExecutiveDemoFacts() : liveFacts;
+  const filterOptions = extractFilterOptions(facts);
 
-  // Probe live data volume without demo
-  const probe = await runAnalyticsQuery(
-    buildExecutiveOverviewQuery(base),
-    { skipCache: true }
-  );
+  const resolved = resolveExecutiveComparison(uiFilters);
+  const { filters, comparisonFilters, comparisonLabel } = resolved;
 
-  const usingDemoData = probe.summary.rowCount === 0;
-  const facts = usingDemoData ? buildExecutiveDemoFacts() : undefined;
-  const opts = facts ? { facts, skipCache: true } : { skipCache: true };
+  const uiMode = uiFilters.comparisonMode ?? "none";
+  const comparing = uiMode !== "none";
 
-  const [
-    overview,
-    byCustomer,
-    bySupplier,
-    byProduct,
-    byCollection,
-    byCustomerType,
-    bySalesperson,
-  ] = await Promise.all([
-    runAnalyticsQuery(buildExecutiveOverviewQuery(base), opts),
-    runAnalyticsQuery(buildExecutiveGroupedQuery(base, ["customer"]), opts),
-    runAnalyticsQuery(buildExecutiveGroupedQuery(base, ["supplier"]), opts),
-    runAnalyticsQuery(buildExecutiveGroupedQuery(base, ["product"]), opts),
-    runAnalyticsQuery(buildExecutiveGroupedQuery(base, ["collection"]), opts),
-    runAnalyticsQuery(buildExecutiveGroupedQuery(base, ["customerType"]), opts),
-    runAnalyticsQuery(buildExecutiveGroupedQuery(base, ["salesperson"]), opts),
-  ]);
+  // When live sales exist but the date preset yields zero sales rows, widen to all dates.
+  let base = filters;
+  if (
+    !usingDemoData &&
+    !comparing &&
+    salesFactCount > 0 &&
+    (filters.dateFrom || filters.dateTo)
+  ) {
+    const salesRows = facts.filter((f) => f.source === "sales");
+    const inView = applyFilters(salesRows, filters);
+    if (inView.length === 0) {
+      base = { ...filters, dateFrom: null, dateTo: null };
+    }
+  }
+
+  const cube = buildDashboardCube({
+    facts,
+    filters: base,
+    comparisonFilters: comparing ? comparisonFilters : undefined,
+    comparing,
+    overviewMetrics: EXEC_METRICS,
+    groupedMetrics: [
+      "netRevenue",
+      "grossRevenue",
+      "margin",
+      "marginPercent",
+      "quantity",
+      "tickets",
+      "invoices",
+      "clients",
+      "averageTicket",
+      "averageSellingPrice",
+      "averageMargin",
+      "cost",
+      "grossProfit",
+    ],
+  });
 
   return {
-    overview,
-    byCustomer,
-    bySupplier,
-    byProduct,
-    byCollection,
-    byCustomerType,
-    bySalesperson,
+    overview: cube.overview,
+    byCustomer: cube.byCustomer,
+    bySupplier: cube.bySupplier,
+    byProduct: cube.byProduct,
+    byCollection: cube.byCollection,
+    byCustomerType: cube.byCustomerType,
+    bySalesperson: cube.bySalesperson,
+    filteredTransactions: cube.filteredTransactions,
     usingDemoData,
+    filterOptions,
+    comparisonLabel: comparing ? comparisonLabel : null,
+    factCount: liveFacts.length,
+    salesFactCount,
+    validation: cube.validation,
   };
 }

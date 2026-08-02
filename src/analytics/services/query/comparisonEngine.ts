@@ -173,7 +173,8 @@ export function runComparison(
     (comparisonFilters.dateFrom || comparisonFilters.dateTo)
       ? {
           current: { ...baseFilters },
-          previous: { ...comparisonFilters },
+          // Inherit dimensional filters from base; date bounds from B.
+          previous: { ...baseFilters, ...comparisonFilters },
           label: "Custom comparison",
         }
       : buildComparisonWindows(mode, baseFilters);

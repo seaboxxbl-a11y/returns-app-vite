@@ -1,39 +1,29 @@
 /**
- * Universal Analytics Query Engine (Sprint A5).
- * Single source of truth for future dashboards / KPIs / charts.
+ * Universal Analytics Query Engine.
+ * Thin orchestrator — all filtering & aggregation go through calculationEngine.
  *
- * Credit notes (R*) are always negative. Sales (V*) are positive.
- * Dashboards must never re-implement invoice prefix logic.
+ * Credit notes (R*) are always negative at fact load (creditNoteEngine).
+ * Dashboards must never re-implement invoice prefix logic or metric formulas.
  */
 
-import { aggregateAll } from "./aggregationEngine";
 import { getCachedQuery, setCachedQuery } from "./cacheManager";
-import {
-  buildComparisonWindows,
-  runComparison,
-} from "./comparisonEngine";
-import { applyFilters } from "./filterEngine";
-import { groupRows } from "./groupEngine";
-import { buildKpis } from "./kpiCalculator";
+import { calculateFromFacts } from "./calculationEngine";
 import { buildAnalyticsQuery, queryCacheKey } from "./queryBuilder";
 import { loadAnalyticsFacts } from "./queryExecutor";
-import type {
-  AnalyticsFactRow,
-  AnalyticsGroupId,
-  AnalyticsQuery,
-  AnalyticsResult,
-} from "./queryTypes";
+import type { AnalyticsQuery, AnalyticsResult } from "./queryTypes";
 
 export type RunQueryOptions = {
   /** Preloaded facts — skips Firestore when provided. */
-  facts?: AnalyticsFactRow[];
+  facts?: import("./queryTypes").AnalyticsFactRow[];
   /** Bypass cache. */
   skipCache?: boolean;
 };
 
+export { attachPreviousToSeries } from "./queryEngineSeries";
+
 /**
- * Execute an Analytics query.
- * Returns chart-ready + table-ready structures with signed metrics.
+ * Execute an Analytics query via the single calculation engine.
+ * Filters applied once → KPIs / series / table from that dataset.
  */
 export async function runAnalyticsQuery(
   partial: Partial<AnalyticsQuery>,
@@ -47,103 +37,35 @@ export async function runAnalyticsQuery(
     if (hit) return hit;
   }
 
-  const started = performance.now();
   const allFacts = options.facts ?? (await loadAnalyticsFacts());
 
-  const comparison = runComparison(
-    allFacts,
-    query.metrics,
-    query.comparison,
-    query.filters,
-    query.comparisonFilters
-  );
+  // Comparison only when explicit comparisonFilters are provided.
+  // Do NOT invent a previousPeriod window that rewrites the current filter
+  // (that caused overview KPIs to disagree with dimension charts).
+  const comparing =
+    query.comparison &&
+    query.comparison !== "none" &&
+    query.comparisonFilters &&
+    (query.comparisonFilters.dateFrom || query.comparisonFilters.dateTo);
 
-  // Current period rows: when comparing, use comparison window; else base filters
-  let currentRows: AnalyticsFactRow[];
-  if (comparison && query.comparison && query.comparison !== "none") {
-    const window = buildComparisonWindows(query.comparison, query.filters);
-    currentRows = window
-      ? applyFilters(allFacts, window.current)
-      : applyFilters(allFacts, query.filters);
-  } else {
-    currentRows = applyFilters(allFacts, query.filters);
-  }
+  const result = calculateFromFacts({
+    facts: allFacts,
+    filters: query.filters,
+    comparisonFilters: comparing ? query.comparisonFilters : undefined,
+    metrics: query.metrics,
+    groupBy: query.groupBy,
+    limit: query.limit,
+    includeRawDataset: query.includeRawDataset,
+  });
 
-  const effectiveTotals = comparison?.currentTotals ?? aggregateAll(currentRows, query.metrics);
-  const previousTotals = comparison?.previousTotals;
-  const growth = comparison?.growth ?? {};
-
-  const groupBy: AnalyticsGroupId[] =
-    query.groupBy && query.groupBy.length ? query.groupBy : ["month"];
-
-  const groupedFinal = groupRows(
-    currentRows,
-    groupBy,
-    query.metrics,
-    query.filters?.fiscalYearStartMonth ?? 7,
-    query.limit
-  );
-
-  const kpis = buildKpis(query.metrics, effectiveTotals, previousTotals);
-
-  const negativeValues: Record<string, number> = {
-    creditNotes: effectiveTotals.creditNotes ?? 0,
-  };
-
-  const primaryMetric = query.metrics.includes("netRevenue")
-    ? "netRevenue"
-    : query.metrics[0];
-
-  const chartReady = {
-    categories: groupedFinal.labels,
-    series: query.metrics.map((m) => ({
-      name: m,
-      data: groupedFinal.series[0]?.points.map((p) => p.values[m] ?? 0) ?? [],
-    })),
-  };
-
-  if (primaryMetric) {
-    chartReady.series.sort((a, b) =>
-      a.name === primaryMetric ? -1 : b.name === primaryMetric ? 1 : 0
-    );
-  }
-
-  const result: AnalyticsResult = {
-    query,
-    dataset: query.includeRawDataset ? currentRows : [],
-    summary: {
-      totals: effectiveTotals,
-      previousTotals,
-      growthPercent: growth,
-      rowCount: allFacts.length,
-      filteredRowCount: currentRows.length,
-      groupCount: groupedFinal.labels.length,
-    },
-    kpis,
-    totals: effectiveTotals,
-    labels: groupedFinal.labels,
-    series: groupedFinal.series,
-    comparisonValues: previousTotals ?? {},
-    growthPercent: growth,
-    negativeValues,
-    chartReady,
-    tableReady: {
-      columns: ["group", ...query.metrics],
-      rows: groupedFinal.tableRows,
-    },
-    meta: {
-      durationMs: Math.round(performance.now() - started),
-      cacheHit: false,
-      creditNotesApplied: true,
-      generatedAt: new Date().toISOString(),
-    },
-  };
+  // Preserve built query identity on the result.
+  result.query = query;
 
   if (!options.facts) setCachedQuery(cacheKey, result);
   return result;
 }
 
-/** Convenience: net revenue for a filter set (signed). */
+/** Convenience: net revenue for a filter set. */
 export async function queryNetRevenue(
   filters?: AnalyticsQuery["filters"]
 ): Promise<number> {

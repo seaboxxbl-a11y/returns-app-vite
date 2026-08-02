@@ -9,23 +9,27 @@ import type {
 import { growthPercent } from "./queryHelpers";
 
 const LABELS: Record<AnalyticsMetricId, string> = {
-  revenue: "Revenue",
-  grossRevenue: "Gross Revenue",
+  revenue: "Revenue HT",
+  grossRevenue: "Revenue HT",
   creditNotes: "Credit Notes",
   netRevenue: "Net Revenue",
   margin: "Margin",
   marginPercent: "Margin %",
-  quantity: "Quantity",
+  quantity: "Quantity Sold",
   cases: "Cases",
   bottles: "Bottles",
-  tickets: "Tickets",
-  averageTicket: "Average Ticket",
-  clients: "Clients",
-  invoices: "Invoices",
+  tickets: "Ticket Count",
+  averageTicket: "Average Basket",
+  clients: "Customer Count",
+  invoices: "Invoice Count",
   outstanding: "Outstanding",
   payments: "Payments",
   stock: "Stock",
   inventoryValue: "Inventory Value",
+  averageSellingPrice: "Average Selling Price",
+  averageMargin: "Average Margin",
+  cost: "Cost",
+  grossProfit: "Gross Profit",
 };
 
 const FORMATS: Record<AnalyticsMetricId, AnalyticsKPI["format"]> = {
@@ -46,6 +50,10 @@ const FORMATS: Record<AnalyticsMetricId, AnalyticsKPI["format"]> = {
   payments: "currency",
   stock: "number",
   inventoryValue: "currency",
+  averageSellingPrice: "currency",
+  averageMargin: "currency",
+  cost: "currency",
+  grossProfit: "currency",
 };
 
 export function buildKpis(

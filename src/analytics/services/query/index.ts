@@ -12,6 +12,10 @@ export * from "./comparisonEngine";
 export * from "./aggregationEngine";
 export * from "./metricCalculator";
 export * from "./kpiCalculator";
+export * from "./factsCache";
+export * from "./calculationEngine";
 export * from "./queryBuilder";
 export * from "./queryExecutor";
 export * from "./queryEngine";
+export * from "./chartMetricEngine";
+

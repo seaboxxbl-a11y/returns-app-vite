@@ -16,12 +16,23 @@ export function stableHash(input: unknown): string {
 
 export function parseIsoDate(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const d = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  const m = String(value)
+    .trim()
+    .match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** Local calendar date — never UTC (toISOString shifts Mauritius/etc.). */
 export function toIsoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 export function startOfWeek(d: Date): Date {
