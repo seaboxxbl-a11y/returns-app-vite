@@ -5,9 +5,17 @@
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../../../firebase/firebaseConfig";
 import { ANALYTICS_COLLECTIONS } from "../collections";
+import { parseDateCell } from "../parser/dateParser";
 import { applyCreditNoteToMeasures } from "./creditNoteEngine";
+import {
+  factsCacheKey,
+  getCachedFacts,
+  setCachedFacts,
+} from "./factsCache";
 import { safeNumber } from "./queryHelpers";
 import type { AnalyticsFactRow } from "./queryTypes";
+
+export { clearFactsCache, factsCacheStats } from "./factsCache";
 
 function str(v: unknown): string | null {
   if (v == null) return null;
@@ -15,10 +23,48 @@ function str(v: unknown): string | null {
   return s || null;
 }
 
-function mapSalesDoc(id: string, data: Record<string, unknown>): AnalyticsFactRow {
+/** Prefer stored ISO; re-parse legacy non-ISO date strings. */
+function factDate(...candidates: unknown[]): string | null {
+  for (const c of candidates) {
+    const raw = str(c);
+    if (!raw) continue;
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+    const parsed = parseDateCell(c);
+    if (parsed.iso) return parsed.iso;
+  }
+  return null;
+}
+
+/**
+ * Resolve line HT for facts.
+ * When `amount` is present (FirstMag TOTAL_VENTE_HT mapped/imported), use only that
+ * value — never replace with quantity × unitPrice (that invents Revenue HT).
+ */
+function resolveAmount(data: Record<string, unknown>): number {
+  const amountPresent = Object.prototype.hasOwnProperty.call(data, "amount");
+  if (amountPresent) {
+    if (typeof data.amount === "number" && Number.isFinite(data.amount)) {
+      return data.amount;
+    }
+    if (typeof data.amount === "string" && data.amount.trim() !== "") {
+      const n = Number(
+        String(data.amount).replace(/\s/g, "").replace(",", ".")
+      );
+      if (Number.isFinite(n)) return n;
+    }
+    return 0;
+  }
+  // Legacy docs with no amount field only
+  const qty = safeNumber(data.quantity);
+  const unit = safeNumber(data.unitPrice);
+  if (qty !== 0 && unit !== 0) return qty * unit;
+  return 0;
+}
+
+function mapSalesDoc(_id: string, data: Record<string, unknown>): AnalyticsFactRow {
   const invoiceNumber = str(data.invoiceNumber);
   const signed = applyCreditNoteToMeasures(invoiceNumber, {
-    amount: safeNumber(data.amount),
+    amount: resolveAmount(data),
     margin: safeNumber(data.margin),
     quantity: safeNumber(data.quantity),
     cases: safeNumber(data.cases),
@@ -27,7 +73,7 @@ function mapSalesDoc(id: string, data: Record<string, unknown>): AnalyticsFactRo
   const ticketCount = invoiceNumber ? 1 : 0;
 
   return {
-    date: str(data.date),
+    date: factDate(data.date),
     invoiceNumber,
     documentKind: signed.kind,
     sign: signed.sign,
@@ -67,7 +113,7 @@ function mapSalesDoc(id: string, data: Record<string, unknown>): AnalyticsFactRo
 function mapInvoiceDoc(data: Record<string, unknown>): AnalyticsFactRow {
   const invoiceNumber = str(data.invoiceNumber);
   const signed = applyCreditNoteToMeasures(invoiceNumber, {
-    amount: safeNumber(data.amount),
+    amount: resolveAmount(data),
     margin: 0,
     quantity: 0,
   });
@@ -78,7 +124,7 @@ function mapInvoiceDoc(data: Record<string, unknown>): AnalyticsFactRow {
     signed.kind === "creditNote" ? -Math.abs(outstandingRaw) : outstandingRaw;
 
   return {
-    date: str(data.date) || str(data.invoiceDate),
+    date: factDate(data.date, data.invoiceDate),
     invoiceNumber,
     documentKind: signed.kind,
     sign: signed.sign,
@@ -117,7 +163,7 @@ function mapInvoiceDoc(data: Record<string, unknown>): AnalyticsFactRow {
 
 function mapPaymentDoc(data: Record<string, unknown>): AnalyticsFactRow {
   return {
-    date: str(data.paymentDate) || str(data.date),
+    date: factDate(data.paymentDate, data.date),
     invoiceNumber: str(data.invoiceNumber),
     documentKind: "other",
     sign: 1,
@@ -158,7 +204,7 @@ function mapStockDoc(data: Record<string, unknown>): AnalyticsFactRow {
   const qty = safeNumber(data.quantityOnHand ?? data.stockQty);
   const unitValue = safeNumber(data.unitValue ?? data.unitPrice);
   return {
-    date: str(data.snapshotDate) || str(data.date),
+    date: factDate(data.snapshotDate, data.date),
     invoiceNumber: null,
     documentKind: "other",
     sign: 1,
@@ -195,29 +241,116 @@ function mapStockDoc(data: Record<string, unknown>): AnalyticsFactRow {
   };
 }
 
+type EnrichMaps = {
+  customersByCode: Map<string, Record<string, unknown>>;
+  productsByCode: Map<string, Record<string, unknown>>;
+};
+
+async function loadEnrichMaps(): Promise<EnrichMaps> {
+  const customersByCode = new Map<string, Record<string, unknown>>();
+  const productsByCode = new Map<string, Record<string, unknown>>();
+
+  const [custSnap, prodSnap] = await Promise.all([
+    getDocs(collection(db, ANALYTICS_COLLECTIONS.customers)),
+    getDocs(collection(db, ANALYTICS_COLLECTIONS.products)),
+  ]);
+
+  custSnap.forEach((d) => {
+    const data = d.data() as Record<string, unknown>;
+    const code = str(data.customerCode);
+    if (code) customersByCode.set(code.toLowerCase(), data);
+  });
+  prodSnap.forEach((d) => {
+    const data = d.data() as Record<string, unknown>;
+    const code = str(data.productCode);
+    if (code) productsByCode.set(code.toLowerCase(), data);
+    const name = str(data.productName);
+    if (name && !productsByCode.has(name.toLowerCase())) {
+      productsByCode.set(name.toLowerCase(), data);
+    }
+  });
+
+  return { customersByCode, productsByCode };
+}
+
+function enrichFact(row: AnalyticsFactRow, maps: EnrichMaps): AnalyticsFactRow {
+  const next = { ...row };
+
+  if (row.customerCode) {
+    const c = maps.customersByCode.get(row.customerCode.toLowerCase());
+    if (c) {
+      next.customerName = next.customerName || str(c.customerName);
+      next.customerCategory =
+        next.customerCategory || str(c.category) || str(c.customerCategory);
+      next.customerType =
+        next.customerType ||
+        str(c.customerType) ||
+        str(c.category) ||
+        str(c.canal);
+      next.salesperson = next.salesperson || str(c.salesperson);
+      next.country = next.country || str(c.country);
+    }
+  }
+
+  const productKey = (row.productCode || row.productName || "").toLowerCase();
+  if (productKey) {
+    const p = maps.productsByCode.get(productKey);
+    if (p) {
+      next.productName = next.productName || str(p.productName);
+      next.productCode = next.productCode || str(p.productCode);
+      next.brand = next.brand || str(p.brand);
+      next.collection = next.collection || str(p.collection);
+      next.supplierName = next.supplierName || str(p.supplierName);
+      next.productGroup = next.productGroup || str(p.productGroup);
+    }
+  }
+
+  return next;
+}
+
 /**
  * Load fact rows from Analytics collections only (`ax_*`).
  * Prefer sales transactions; supplement with invoices/payments/stock.
+ * Joins customer master + product dims when codes match.
  */
 export async function loadAnalyticsFacts(options?: {
   includeSales?: boolean;
   includeInvoices?: boolean;
   includePayments?: boolean;
   includeStock?: boolean;
+  /** Bypass in-memory facts cache (e.g. after Refresh). */
+  skipCache?: boolean;
 }): Promise<AnalyticsFactRow[]> {
   const includeSales = options?.includeSales !== false;
   const includeInvoices = options?.includeInvoices !== false;
   const includePayments = options?.includePayments !== false;
   const includeStock = options?.includeStock !== false;
 
+  const key = factsCacheKey({
+    includeSales,
+    includeInvoices,
+    includePayments,
+    includeStock,
+  });
+  if (!options?.skipCache) {
+    const hit = getCachedFacts(key);
+    if (hit) return hit;
+  }
+
   const facts: AnalyticsFactRow[] = [];
+  const maps = await loadEnrichMaps();
 
   if (includeSales) {
     const snap = await getDocs(
       collection(db, ANALYTICS_COLLECTIONS.salesTransactions)
     );
     snap.forEach((d) => {
-      facts.push(mapSalesDoc(d.id, d.data() as Record<string, unknown>));
+      facts.push(
+        enrichFact(
+          mapSalesDoc(d.id, d.data() as Record<string, unknown>),
+          maps
+        )
+      );
     });
   }
 
@@ -228,7 +361,10 @@ export async function loadAnalyticsFacts(options?: {
   if (includeInvoices) {
     const snap = await getDocs(collection(db, ANALYTICS_COLLECTIONS.invoices));
     snap.forEach((d) => {
-      const row = mapInvoiceDoc(d.data() as Record<string, unknown>);
+      const row = enrichFact(
+        mapInvoiceDoc(d.data() as Record<string, unknown>),
+        maps
+      );
       if (hasSales) {
         row.rawAmount = 0;
         row.amount = 0;
@@ -241,7 +377,12 @@ export async function loadAnalyticsFacts(options?: {
   if (includePayments) {
     const snap = await getDocs(collection(db, ANALYTICS_COLLECTIONS.payments));
     snap.forEach((d) => {
-      facts.push(mapPaymentDoc(d.data() as Record<string, unknown>));
+      facts.push(
+        enrichFact(
+          mapPaymentDoc(d.data() as Record<string, unknown>),
+          maps
+        )
+      );
     });
   }
 
@@ -250,10 +391,13 @@ export async function loadAnalyticsFacts(options?: {
       collection(db, ANALYTICS_COLLECTIONS.stockSnapshots)
     );
     snap.forEach((d) => {
-      facts.push(mapStockDoc(d.data() as Record<string, unknown>));
+      facts.push(
+        enrichFact(mapStockDoc(d.data() as Record<string, unknown>), maps)
+      );
     });
   }
 
+  setCachedFacts(key, facts);
   return facts;
 }
 

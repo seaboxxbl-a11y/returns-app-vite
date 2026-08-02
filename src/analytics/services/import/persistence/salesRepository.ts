@@ -66,6 +66,27 @@ export async function planSalesUpserts(
       date
     );
 
+    const quantity =
+      typeof row.values.quantity === "number" ? row.values.quantity : null;
+    const unitPrice =
+      typeof row.values.unitPrice === "number" ? row.values.unitPrice : null;
+    // When FirstMag TOTAL_VENTE_HT (amount) is mapped, never invent HT from qty × price.
+    const amountColumnMapped = Object.prototype.hasOwnProperty.call(
+      row.values,
+      "amount"
+    );
+    let amount =
+      typeof row.values.amount === "number" ? row.values.amount : null;
+    if (
+      !amountColumnMapped &&
+      amount == null &&
+      quantity != null &&
+      unitPrice != null &&
+      Number.isFinite(quantity * unitPrice)
+    ) {
+      amount = quantity * unitPrice;
+    }
+
     const data: Record<string, unknown> = {
       invoiceNumber: invoiceNumber || null,
       date: date || null,
@@ -73,12 +94,9 @@ export async function planSalesUpserts(
       customerName: String(row.values.customerName ?? "").trim() || null,
       productCode: String(row.values.productCode ?? "").trim() || null,
       productName: String(row.values.productName ?? "").trim() || null,
-      quantity:
-        typeof row.values.quantity === "number" ? row.values.quantity : null,
-      unitPrice:
-        typeof row.values.unitPrice === "number" ? row.values.unitPrice : null,
-      amount:
-        typeof row.values.amount === "number" ? row.values.amount : null,
+      quantity,
+      unitPrice,
+      amount,
       margin:
         typeof row.values.margin === "number" ? row.values.margin : null,
       salesperson: String(row.values.salesperson ?? "").trim() || null,
