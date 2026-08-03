@@ -1,6 +1,12 @@
+import { useEffect, useState } from "react";
 import type { AuditEvent } from "../models/AuditTypes";
 import { formatAuditTimestamp } from "../utils/dateRange";
 import { AUDIT_ACTION_LABELS, AUDIT_MODULE_LABELS } from "../utils/labels";
+import {
+  prefetchUserDisplayNames,
+  resolveUserDisplayName,
+  resolveUserDisplayNameSync,
+} from "../../platform/services/userDisplayName";
 
 type Props = {
   events: AuditEvent[];
@@ -8,11 +14,38 @@ type Props = {
   onSelectEntity?: (entityId: string, entity: string) => void;
 };
 
+function actionLabel(e: AuditEvent): string {
+  const labeled = e.metadata?.actionLabel;
+  if (typeof labeled === "string" && labeled.trim()) return labeled;
+  if (e.summary && /Customer Note|Promise|Payment|Return|Delivery|Import|Export|Reminder|Pickup|Shipment/i.test(e.summary)) {
+    return e.summary;
+  }
+  return AUDIT_ACTION_LABELS[e.action] ?? e.action;
+}
+
+function UserCell({ user }: { user: string }) {
+  const [name, setName] = useState(() => resolveUserDisplayNameSync(user));
+  useEffect(() => {
+    let alive = true;
+    void resolveUserDisplayName(user).then((n) => {
+      if (alive) setName(n);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+  return <td>{name}</td>;
+}
+
 export default function AuditEventTable({
   events,
   loading,
   onSelectEntity,
 }: Props) {
+  useEffect(() => {
+    prefetchUserDisplayNames();
+  }, []);
+
   if (loading) {
     return <div className="ax-audit-card text-sm text-slate-400">Loading audit events…</div>;
   }
@@ -44,9 +77,9 @@ export default function AuditEventTable({
               <td className="whitespace-nowrap text-slate-400">
                 {formatAuditTimestamp(e.timestamp)}
               </td>
-              <td>{e.user}</td>
+              <UserCell user={e.user} />
               <td>{AUDIT_MODULE_LABELS[e.module] ?? e.module}</td>
-              <td>{AUDIT_ACTION_LABELS[e.action] ?? e.action}</td>
+              <td>{actionLabel(e)}</td>
               <td>
                 <button
                   type="button"
@@ -57,6 +90,9 @@ export default function AuditEventTable({
                 </button>
                 <div className="text-[10px] text-slate-500">
                   {e.entity} · {e.entityId}
+                  {typeof e.metadata?.invoice === "string" && e.metadata.invoice
+                    ? ` · Invoice ${e.metadata.invoice}`
+                    : ""}
                 </div>
               </td>
               <td>{e.summary ?? "—"}</td>

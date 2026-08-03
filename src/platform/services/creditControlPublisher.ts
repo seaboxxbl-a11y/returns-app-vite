@@ -163,23 +163,36 @@ export function publishCollectionActivityPlatformEvent(activity: {
   note: string;
   invoiceNumber?: string | null;
   createdBy?: string;
+  customerName?: string | null;
+  activityId?: string | null;
+  /** When true, emit customer.note.updated instead of created. */
+  isUpdate?: boolean;
 }): void {
   const user = activity.createdBy || "user";
   const invoiceNumber = activity.invoiceNumber?.trim() || undefined;
   const note = activity.note || "";
   const type = activity.activityType;
+  const customerName = activity.customerName ?? null;
+  const payload: Record<string, string | number | boolean | null> = {
+    activityType: type,
+    note,
+    invoiceNumber: invoiceNumber ?? null,
+    activityId: activity.activityId ?? null,
+  };
 
   if (type === "Reminder Sent" || type === "Reminder Threshold Reached") {
     publishCreditControlEvent({
       eventType:
         type === "Reminder Threshold Reached"
           ? "invoice.overdue"
-          : "reminder.sent",
+          : "reminder.created",
       user,
       entity: invoiceNumber ? "invoice" : "customer",
       entityId: invoiceNumber || activity.clientCode,
       customerId: activity.clientCode,
+      customerName,
       summary: note || `${type} · ${activity.clientCode}`,
+      payload,
     });
     return;
   }
@@ -191,7 +204,9 @@ export function publishCollectionActivityPlatformEvent(activity: {
       entity: invoiceNumber ? "invoice" : "customer",
       entityId: invoiceNumber || activity.clientCode,
       customerId: activity.clientCode,
+      customerName,
       summary: note || `Legal notice · ${activity.clientCode}`,
+      payload,
     });
     return;
   }
@@ -205,7 +220,9 @@ export function publishCollectionActivityPlatformEvent(activity: {
       entity: "invoice",
       entityId: invoiceNumber || activity.clientCode,
       customerId: activity.clientCode,
+      customerName,
       summary: note || `Payment received · ${activity.clientCode}`,
+      payload,
     });
     return;
   }
@@ -217,7 +234,9 @@ export function publishCollectionActivityPlatformEvent(activity: {
       entity: "customer",
       entityId: activity.clientCode,
       customerId: activity.clientCode,
+      customerName,
       summary: note || `Customer pending/blocked · ${activity.clientCode}`,
+      payload,
     });
     return;
   }
@@ -229,7 +248,61 @@ export function publishCollectionActivityPlatformEvent(activity: {
       entity: "customer",
       entityId: activity.clientCode,
       customerId: activity.clientCode,
+      customerName,
       summary: note || `Customer resolved/unblocked · ${activity.clientCode}`,
+      payload,
+    });
+    return;
+  }
+
+  if (type === "Broken Promise") {
+    publishCreditControlEvent({
+      eventType: "promise.broken",
+      user,
+      entity: invoiceNumber ? "invoice" : "customer",
+      entityId: invoiceNumber || activity.clientCode,
+      customerId: activity.clientCode,
+      customerName,
+      summary: note || `Promise broken · ${activity.clientCode}`,
+      payload,
+    });
+    return;
+  }
+
+  if (type === "Promise To Pay") {
+    publishCreditControlEvent({
+      eventType: activity.isUpdate ? "promise.updated" : "promise.created",
+      user,
+      entity: invoiceNumber ? "invoice" : "customer",
+      entityId: invoiceNumber || activity.clientCode,
+      customerId: activity.clientCode,
+      customerName,
+      summary: note || `Promise to pay · ${activity.clientCode}`,
+      payload,
+    });
+    return;
+  }
+
+  // Manual customer timeline notes (and other accountant-created activities)
+  if (
+    type === "Manual Note" ||
+    type === "Phone Call" ||
+    type === "Email Sent" ||
+    type === "Payment Discussion" ||
+    type === "Meeting" ||
+    type === "Other"
+  ) {
+    publishCreditControlEvent({
+      eventType: activity.isUpdate
+        ? "customer.note.updated"
+        : "customer.note.created",
+      user,
+      entity: "customer",
+      entityId: activity.clientCode,
+      customerId: activity.clientCode,
+      customerName,
+      summary: note || `${type} · ${activity.clientCode}`,
+      payload,
     });
   }
 }

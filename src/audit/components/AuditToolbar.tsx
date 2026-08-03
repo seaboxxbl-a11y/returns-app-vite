@@ -4,10 +4,9 @@ import { ExportType, exportAuditEvents } from "../services/auditExport";
 
 type Props = {
   events: AuditEvent[];
-  onResetDemo: () => void;
 };
 
-export default function AuditToolbar({ events, onResetDemo }: Props) {
+export default function AuditToolbar({ events }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
 
   const run = async (type: (typeof ExportType)[keyof typeof ExportType]) => {
@@ -52,9 +51,6 @@ export default function AuditToolbar({ events, onResetDemo }: Props) {
         onClick={() => void run(ExportType.PRINT)}
       >
         {busy === "print" ? "…" : "Print"}
-      </button>
-      <button type="button" className="ax-audit-btn" onClick={onResetDemo}>
-        Reset demo data
       </button>
     </div>
   );

@@ -10,7 +10,6 @@ import AuditTimelinePanel from "../components/AuditTimelinePanel";
 import AuditToolbar from "../components/AuditToolbar";
 import "../components/audit.css";
 import { useAuditTrail } from "../hooks/useAuditTrail";
-import { resetAuditDemoData } from "../services/auditService";
 
 export default function AuditTrailPage() {
   const nav = useNavigate();
@@ -46,13 +45,7 @@ export default function AuditTrailPage() {
             >
               Analytics
             </button>
-            <AuditToolbar
-              events={audit.events}
-              onResetDemo={() => {
-                resetAuditDemoData();
-                audit.reload();
-              }}
-            />
+            <AuditToolbar events={audit.events} />
           </div>
         </header>
 

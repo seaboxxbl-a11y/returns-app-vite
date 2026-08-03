@@ -11,6 +11,7 @@ import { registerSearchDocuments } from "../../search/services/catalog";
 import type { SearchResult } from "../../search/models/SearchTypes";
 import type { PlatformEvent, PlatformEventHandler } from "../models/PlatformEvent";
 import { invalidateCustomer360 } from "./customer360Invalidate";
+import { resolveUserDisplayName } from "./userDisplayName";
 
 function uid(): string {
   return `pe_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -278,34 +279,71 @@ export async function dispatchPlatformEvent(
   };
 
   try {
-    recordAuditEvent({
-      user: event.user || "system",
-      action: mapAuditAction(event.eventType),
-      module: (event.module === "creditControl"
-        ? "creditControl"
-        : event.module === "payments"
-          ? "payments"
-          : event.module === "deliveries"
-            ? "deliveries"
-            : event.module === "returns"
-              ? "returns"
-              : event.module === "accountant"
-                ? "accountant"
-                : event.module === "analytics"
-                  ? "analytics"
-                  : "platform") as AuditModule,
-      entity: mapAuditEntity(event),
-      entityId: event.entityId || event.customerId || event.id,
-      entityLabel: event.customerName || event.entityId || event.eventType,
-      oldValue: event.oldValue,
-      newValue: event.newValue,
-      summary: event.summary || `${event.module}:${event.eventType}`,
-      metadata: {
-        eventType: event.eventType,
-        customerId: event.customerId ?? null,
-        ...(event.payload ?? {}),
-      },
-      timestamp: event.timestamp,
+    const actionLabel = (() => {
+      const t = event.eventType;
+      if (t === "customer.note.created") return "Customer Note Created";
+      if (t === "customer.note.updated") return "Customer Note Updated";
+      if (t === "promise.created") return "Promise To Pay Created";
+      if (t === "promise.updated") return "Promise To Pay Updated";
+      if (t === "promise.broken") return "Promise Broken";
+      if (t === "invoice.overdue") return "Invoice Overdue";
+      if (t === "invoice.paid" || t === "payment.created") return "Payment Received";
+      if (t === "customer.blocked") return "Customer Blocked";
+      if (t === "customer.unblocked") return "Customer Unblocked";
+      if (t === "delivery.assigned") return "Delivery Assigned";
+      if (t === "delivery.completed") return "Delivery Completed";
+      if (t === "delivery.failed") return "Delivery Failed";
+      if (t === "return.created") return "Return Created";
+      if (t === "return.completed") return "Return Completed";
+      if (t === "reminder.created" || t === "reminder.sent") return "Reminder Created";
+      if (t === "export.generated") return "Large Export Finished";
+      if (t === "import.completed" || t === "sync.completed") return "Import Completed";
+      if (t === "import.failed") return "Import Failed";
+      if (t === "pickup.created") return "Pickup Created";
+      if (t === "shipment.released") return "Shipment Released";
+      if (t === "payment.allocated" || t === "payment.credit_allocation")
+        return "Payment Allocated";
+      return null;
+    })();
+
+    void resolveUserDisplayName(event.user || "system").then((userName) => {
+      recordAuditEvent({
+        user: userName,
+        action: mapAuditAction(event.eventType),
+        module: (event.module === "creditControl"
+          ? "creditControl"
+          : event.module === "payments"
+            ? "payments"
+            : event.module === "deliveries"
+              ? "deliveries"
+              : event.module === "returns"
+                ? "returns"
+                : event.module === "accountant"
+                  ? "accountant"
+                  : event.module === "analytics"
+                    ? "analytics"
+                    : "platform") as AuditModule,
+        entity: mapAuditEntity(event),
+        entityId: event.entityId || event.customerId || event.id,
+        entityLabel: event.customerName || event.entityId || event.eventType,
+        oldValue: event.oldValue,
+        newValue: event.newValue,
+        summary:
+          actionLabel ||
+          event.summary ||
+          `${event.module}:${event.eventType}`,
+        metadata: {
+          eventType: event.eventType,
+          customerId: event.customerId ?? null,
+          actionLabel,
+          invoice:
+            typeof event.payload?.invoiceNumber === "string"
+              ? event.payload.invoiceNumber
+              : null,
+          ...(event.payload ?? {}),
+        },
+        timestamp: event.timestamp,
+      });
     });
   } catch {
     /* best-effort */

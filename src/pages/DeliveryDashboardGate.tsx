@@ -62,7 +62,7 @@ export default function DeliveryDashboardGate() {
   }
 
   if (!ALLOWED_DASHBOARD_ROLES.includes(normalizeRole(role))) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/returns" replace />;
   }
 
   return <DeliveryDashboard />;

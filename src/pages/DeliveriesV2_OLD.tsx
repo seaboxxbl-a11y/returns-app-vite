@@ -553,12 +553,6 @@ export default function DeliveriesV2() {
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-xl font-semibold">Deliveries V2</h1>
-          <Link
-            to="/"
-            className="text-sm text-blue-600 hover:underline"
-          >
-            Back to dashboard
-          </Link>
         </div>
 
         {!isDriver && (

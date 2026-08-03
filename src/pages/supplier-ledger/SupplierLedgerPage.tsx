@@ -292,15 +292,8 @@ export default function SupplierLedgerPage() {
 
   if (!hasAccess) {
     return (
-      <div className="sbx-ops">
-        <div className="sbx-ops-inner">
-          <div className="sbx-banner sbx-banner--error" role="alert">
-            You do not have access to this section.
-          </div>
-          <Link to="/" className="sbx-btn sbx-btn--secondary w-fit">
-            Back to home
-          </Link>
-        </div>
+      <div className="sbx-banner sbx-banner--error" role="alert">
+        You do not have access to this section.
       </div>
     );
   }
@@ -348,9 +341,6 @@ export default function SupplierLedgerPage() {
             >
               + New Payment
             </button>
-            <Link to="/" className="sbx-btn sbx-btn--secondary">
-              Back
-            </Link>
           </div>
         </div>
 

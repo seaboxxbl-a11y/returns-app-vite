@@ -41,6 +41,13 @@ export function useAuditTrail(initial?: AuditFilters) {
     });
   }, [reload]);
 
+  useEffect(() => {
+    // Ensure Firestore audit listener is running when Audit page mounts
+    void import("../services/firestoreAuditTrail").then((m) => {
+      m.startFirestoreAuditTrailListener();
+    });
+  }, []);
+
   const updateFilters = useCallback((patch: Partial<AuditFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
   }, []);

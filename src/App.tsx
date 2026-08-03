@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase/firebaseConfig";
 
@@ -17,6 +17,10 @@ import ImportCentrePage from "./credit-control/pages/ImportCentrePage";
 import GlobalSearchHost from "./search/components/GlobalSearchHost";
 import { startNotificationSubscriber } from "./notifications/services/notificationSubscriber";
 import { startActivityTimelineSubscriber } from "./activity/services/activityTimelineSubscriber";
+import { startFirestoreAuditTrailListener } from "./audit/services/firestoreAuditTrail";
+import { PlatformPermissionsProvider } from "./platform/PlatformPermissionsContext";
+import RequirePlatformPermission from "./platform/RequirePlatformPermission";
+import AppShell from "./layout/AppShell";
 
 import RouteFallback from "./ui/components/RouteFallback";
 
@@ -34,6 +38,18 @@ const AnalyticsImportCentrePage = lazy(
 );
 const AnalyticsExecutiveDashboardPage = lazy(
   () => import("./analytics/pages/ExecutiveDashboardPage")
+);
+const AnalyticsCustomersPage = lazy(
+  () => import("./analytics/pages/CustomersPage")
+);
+const AnalyticsCustomerDetailPage = lazy(
+  () => import("./analytics/pages/CustomerDetailPage")
+);
+const AnalyticsProductsPage = lazy(
+  () => import("./analytics/pages/ProductsPage")
+);
+const AnalyticsDataQualityPage = lazy(
+  () => import("./analytics/pages/DataQualityPage")
 );
 const AnalyticsComparisonStudioPage = lazy(
   () => import("./analytics/pages/ComparisonStudioPage")
@@ -74,6 +90,7 @@ function App() {
       if (u) {
         startNotificationSubscriber();
         startActivityTimelineSubscriber();
+        startFirestoreAuditTrailListener();
       }
     });
 
@@ -86,76 +103,240 @@ function App() {
 
   return (
     <BrowserRouter>
-      <RouteProgressBar />
-      <GlobalSearchHost />
-      <Suspense fallback={<CcLazyFallback />}>
-        <Routes>
-          <Route path="/dashboard" element={<DeliveryDashboardGate />} />
-          <Route path="/deliveries-v2" element={<DeliveriesV2 />} />
-          <Route path="/deliveries-v3" element={<DeliveriesV3 />} />
-          <Route path="/supplier-ledger" element={<SupplierLedgerPage />} />
-          <Route
-            path="/supplier-ledger/:supplierId"
-            element={<SupplierDetailPage />}
-          />
-          <Route path="/credit-control" element={<CreditControlPage />} />
-          <Route
-            path="/credit-control/workbench"
-            element={<AccountantWorkbenchPage />}
-          />
-          <Route path="/credit-control/reports" element={<ReportsPage />} />
-          <Route path="/credit-control/customers" element={<CustomersPage />} />
-          <Route
-            path="/credit-control/customers/:customerId"
-            element={<CustomerProfilePage />}
-          />
-          <Route
-            path="/credit-control/import-centre"
-            element={<ImportCentrePage />}
-          />
-          <Route
-            path="/analytics"
-            element={<AnalyticsExecutiveDashboardPage />}
-          />
-          <Route
-            path="/analytics/executive"
-            element={<AnalyticsExecutiveDashboardPage />}
-          />
-          <Route
-            path="/analytics/import-centre"
-            element={<AnalyticsImportCentrePage />}
-          />
-          <Route
-            path="/analytics/comparison-studio"
-            element={<AnalyticsComparisonStudioPage />}
-          />
-          <Route
-            path="/analytics/reports"
-            element={<AnalyticsReportBuilderPage />}
-          />
-          <Route
-            path="/analytics/insights"
-            element={<AnalyticsInsightsPage />}
-          />
-          <Route path="/search" element={<SearchCentrePage />} />
-          <Route path="/audit" element={<AuditTrailPage />} />
-          <Route
-            path="/notifications"
-            element={<NotificationCentrePage />}
-          />
-          <Route path="/activity" element={<ActivityTimelinePage />} />
-          <Route
-            path="/executive-dashboard"
-            element={<ExecutiveDashboardPage />}
-          />
-          <Route path="/customer-360" element={<Customer360Page />} />
-          <Route
-            path="/customer-360/:customerId"
-            element={<Customer360Page />}
-          />
-          <Route path="/*" element={<Dashboard />} />
-        </Routes>
-      </Suspense>
+      <PlatformPermissionsProvider>
+        <RouteProgressBar />
+        <GlobalSearchHost />
+        <Suspense fallback={<CcLazyFallback />}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<Navigate to="/returns" replace />} />
+              <Route
+                path="/returns"
+                element={
+                  <RequirePlatformPermission permission="returns">
+                    <Dashboard />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/payments"
+                element={
+                  <RequirePlatformPermission permission="payments">
+                    <Dashboard />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route path="/customs" element={<Dashboard />} />
+              <Route
+                path="/pickup-dedouanement"
+                element={
+                  <RequirePlatformPermission permission="dedouanement">
+                    <Dashboard />
+                  </RequirePlatformPermission>
+                }
+              />
+
+              <Route
+                path="/dashboard"
+                element={
+                  <RequirePlatformPermission permission="deliveries">
+                    <DeliveryDashboardGate />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/deliveries-v2"
+                element={
+                  <RequirePlatformPermission permission="deliveries">
+                    <DeliveriesV2 />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/deliveries-v3"
+                element={
+                  <RequirePlatformPermission permission="deliveries">
+                    <DeliveriesV3 />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route path="/supplier-ledger" element={<SupplierLedgerPage />} />
+              <Route
+                path="/supplier-ledger/:supplierId"
+                element={<SupplierDetailPage />}
+              />
+              <Route
+                path="/credit-control"
+                element={
+                  <RequirePlatformPermission permission="creditControl">
+                    <CreditControlPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/credit-control/workbench"
+                element={
+                  <RequirePlatformPermission permission="accountantWorkbench">
+                    <AccountantWorkbenchPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/credit-control/reports"
+                element={
+                  <RequirePlatformPermission permission="creditControl">
+                    <ReportsPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/credit-control/customers"
+                element={
+                  <RequirePlatformPermission permission="creditControl">
+                    <CustomersPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/credit-control/customers/:customerId"
+                element={
+                  <RequirePlatformPermission permission="creditControl">
+                    <CustomerProfilePage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/credit-control/import-centre"
+                element={
+                  <RequirePlatformPermission permission="creditImport">
+                    <ImportCentrePage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <RequirePlatformPermission permission="executiveDashboard">
+                    <AnalyticsExecutiveDashboardPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/executive"
+                element={
+                  <RequirePlatformPermission permission="executiveDashboard">
+                    <AnalyticsExecutiveDashboardPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/customers"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsCustomersPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/customers/:customerId"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsCustomerDetailPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/products"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsProductsPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/suppliers"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsProductsPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/data-quality"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsDataQualityPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/import-centre"
+                element={
+                  <RequirePlatformPermission permission="analyticsImport">
+                    <AnalyticsImportCentrePage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/comparison-studio"
+                element={
+                  <RequirePlatformPermission permission="comparisonStudio">
+                    <AnalyticsComparisonStudioPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/reports"
+                element={
+                  <RequirePlatformPermission permission="reportBuilder">
+                    <AnalyticsReportBuilderPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/insights"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsInsightsPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route path="/search" element={<SearchCentrePage />} />
+              <Route
+                path="/audit"
+                element={
+                  <RequirePlatformPermission permission="auditTrail">
+                    <AuditTrailPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/notifications"
+                element={
+                  <RequirePlatformPermission permission="notificationCentre">
+                    <NotificationCentrePage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route path="/activity" element={<ActivityTimelinePage />} />
+              <Route
+                path="/executive-dashboard"
+                element={
+                  <RequirePlatformPermission permission="executiveDashboard">
+                    <ExecutiveDashboardPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route path="/customer-360" element={<Customer360Page />} />
+              <Route
+                path="/customer-360/:customerId"
+                element={<Customer360Page />}
+              />
+              <Route path="*" element={<Navigate to="/returns" replace />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </PlatformPermissionsProvider>
     </BrowserRouter>
   );
 }

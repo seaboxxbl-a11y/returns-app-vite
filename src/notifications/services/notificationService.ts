@@ -25,8 +25,37 @@ import {
   savePreferences,
 } from "./preferencesService";
 import { publishNotification, subscribeNotifications } from "./realtimeBus";
-import { buildSeedModuleEvents } from "./seedEvents";
 import { evaluateWorkflow } from "./workflowEngine";
+import {
+  createNotification,
+  NotificationService as CreateNotificationService,
+} from "./createNotification";
+import {
+  markAllNotificationsReadInFirestore,
+  markNotificationReadInFirestore,
+  markNotificationUnreadInFirestore,
+  patchNotificationStatusInFirestore,
+} from "./firestoreNotifications";
+
+const DEMO_NTF_PURGE_FLAG = "sx_notifications_demo_purged_v1";
+
+/** One-time purge of legacy seed notifications that used @seaboxx.mu demo actors. */
+function purgeLegacyDemoNotifications(): void {
+  try {
+    if (localStorage.getItem(DEMO_NTF_PURGE_FLAG) === "1") return;
+    const all = loadNotifications();
+    const filtered = all.filter((n) => {
+      const body = `${n.title} ${n.body} ${n.metadata?.createdBy ?? ""}`;
+      return !/@seaboxx\.mu/i.test(body) && !n.workflowRuleId?.startsWith("seed");
+    });
+    if (filtered.length !== all.length) replaceNotifications(filtered);
+    localStorage.setItem(DEMO_NTF_PURGE_FLAG, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+purgeLegacyDemoNotifications();
 
 function wakeSnoozed(items: AppNotification[], now = new Date()): AppNotification[] {
   const nowIso = now.toISOString();
@@ -103,18 +132,15 @@ export function ingestModuleEvent(
   return created;
 }
 
-export function ensureNotificationSeed(userId = "default"): void {
-  if (loadNotifications().length > 0) return;
-  for (const event of buildSeedModuleEvents()) {
-    ingestModuleEvent(event, userId);
-  }
+/** Demo seeding disabled — Notification Centre shows real events only. */
+export function ensureNotificationSeed(_userId = "default"): void {
+  void _userId;
 }
 
-export function resetNotificationDemo(userId = "default"): void {
+/** Clears notifications instead of reseeding demo data. */
+export function resetNotificationDemo(_userId = "default"): void {
+  void _userId;
   replaceNotifications([]);
-  for (const event of buildSeedModuleEvents()) {
-    ingestModuleEvent(event, userId);
-  }
 }
 
 function patchStatus(
@@ -140,7 +166,11 @@ function patchStatus(
 }
 
 export function markNotificationRead(id: string): AppNotification | null {
-  return patchStatus(id, "read");
+  const updated = patchStatus(id, "read");
+  void markNotificationReadInFirestore(id).catch((err) =>
+    console.warn("markNotificationRead Firestore failed", err)
+  );
+  return updated;
 }
 
 export function markNotificationUnread(id: string): AppNotification | null {
@@ -155,15 +185,22 @@ export function markNotificationUnread(id: string): AppNotification | null {
   };
   all[idx] = updated;
   replaceNotifications(all);
+  void markNotificationUnreadInFirestore(id).catch((err) =>
+    console.warn("markNotificationUnread Firestore failed", err)
+  );
   return updated;
 }
 
 export function dismissNotification(id: string): AppNotification | null {
-  return patchStatus(id, "dismissed");
+  const updated = patchStatus(id, "dismissed");
+  void patchNotificationStatusInFirestore(id, "dismissed").catch(() => undefined);
+  return updated;
 }
 
 export function archiveNotification(id: string): AppNotification | null {
-  return patchStatus(id, "archived");
+  const updated = patchStatus(id, "archived");
+  void patchNotificationStatusInFirestore(id, "archived").catch(() => undefined);
+  return updated;
 }
 
 export function snoozeNotification(
@@ -177,12 +214,17 @@ export function markAllNotificationsRead(): number {
   const all = loadNotifications();
   const now = new Date().toISOString();
   let count = 0;
+  const ids: string[] = [];
   const next = all.map((n) => {
     if (n.status !== "unread" && n.status !== "snoozed") return n;
     count += 1;
+    ids.push(n.id);
     return { ...n, status: "read" as const, readAt: now, snoozedUntil: null };
   });
   replaceNotifications(next);
+  void markAllNotificationsReadInFirestore(ids).catch((err) =>
+    console.warn("markAllNotificationsRead Firestore failed", err)
+  );
   return count;
 }
 
@@ -198,6 +240,8 @@ export function updatePreferences(
 }
 
 export const NotificationService = {
+  ...CreateNotificationService,
+  create: createNotification,
   query: queryNotifications,
   ingest: ingestModuleEvent,
   ensureSeed: ensureNotificationSeed,
@@ -221,3 +265,5 @@ export {
 } from "./workflowEngine";
 export { subscribeNotifications } from "./realtimeBus";
 export { setNotificationStoreAdapter } from "./notificationStore";
+export { createNotification } from "./createNotification";
+export type { CreateNotificationInput, NotificationLevel } from "./createNotification";

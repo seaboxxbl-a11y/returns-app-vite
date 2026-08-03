@@ -1,7 +1,5 @@
-import { useState } from "react";
 import type { AppNotification } from "../models/NotificationTypes";
 import { ExportType, exportNotifications } from "../services/notificationExport";
-import { resetNotificationDemo } from "../services/notificationService";
 
 type Props = {
   items: AppNotification[];
@@ -11,22 +9,10 @@ type Props = {
 };
 
 export default function NotificationToolbar({
-  items,
   unreadCount,
   onMarkAllRead,
-  onReload,
+  items,
 }: Props) {
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const run = async (type: (typeof ExportType)[keyof typeof ExportType]) => {
-    setBusy(type);
-    try {
-      await exportNotifications(items, type);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-xs text-cyan-200">
@@ -38,44 +24,34 @@ export default function NotificationToolbar({
       <button
         type="button"
         className="ntf-btn-ghost"
-        disabled={Boolean(busy) || !items.length}
-        onClick={() => void run(ExportType.PDF)}
+        disabled={!items.length}
+        onClick={() => void exportNotifications(items, ExportType.PDF)}
       >
         PDF
       </button>
       <button
         type="button"
         className="ntf-btn-ghost"
-        disabled={Boolean(busy) || !items.length}
-        onClick={() => void run(ExportType.EXCEL)}
+        disabled={!items.length}
+        onClick={() => void exportNotifications(items, ExportType.EXCEL)}
       >
         Excel
       </button>
       <button
         type="button"
         className="ntf-btn-ghost"
-        disabled={Boolean(busy) || !items.length}
-        onClick={() => void run(ExportType.CSV)}
+        disabled={!items.length}
+        onClick={() => void exportNotifications(items, ExportType.CSV)}
       >
         CSV
       </button>
       <button
         type="button"
         className="ntf-btn-ghost"
-        disabled={Boolean(busy) || !items.length}
-        onClick={() => void run(ExportType.PRINT)}
+        disabled={!items.length}
+        onClick={() => void exportNotifications(items, ExportType.PRINT)}
       >
         Print
-      </button>
-      <button
-        type="button"
-        className="ntf-btn"
-        onClick={() => {
-          resetNotificationDemo();
-          onReload();
-        }}
-      >
-        Reset demo
       </button>
     </div>
   );

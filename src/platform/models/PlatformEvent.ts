@@ -20,11 +20,21 @@ export type CreditControlEventType =
   | "invoice.partial_payment"
   | "invoice.credit_note"
   | "reminder.sent"
+  | "reminder.created"
   | "legal.notice.sent"
   | "customer.blocked"
   | "customer.unblocked"
+  | "customer.note.created"
+  | "customer.note.updated"
   | "promise.created"
+  | "promise.updated"
+  | "promise.broken"
   | "promise.fulfilled"
+  | "payment.allocated"
+  | "pickup.created"
+  | "shipment.released"
+  | "import.completed"
+  | "import.failed"
   | "sync.completed";
 
 /** Payments module events (Sprint B2). */

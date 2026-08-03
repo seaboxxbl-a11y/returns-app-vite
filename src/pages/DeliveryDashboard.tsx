@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { db } from "../firebase/firebaseConfig";
 
@@ -16,7 +15,6 @@ function resolveDeliveryDownloadUrl(d: any): string {
 }
 
 export default function DeliveryDashboard() {
-  const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<"ALL" | "SIGNED" | "PENDING">("ALL");
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
@@ -301,23 +299,6 @@ export default function DeliveryDashboard() {
           position: "relative",
         }}
       >
-        <button
-          type="button"
-          onClick={() => void navigate("/")}
-          style={{
-            background: "none",
-            border: "none",
-            color: "white",
-            textDecoration: "underline",
-            cursor: "pointer",
-            fontSize: 14,
-            position: "absolute",
-            left: 20,
-            top: 20,
-          }}
-        >
-          Return to homepage
-        </button>
         <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: 0 }}>Delivery Dashboard</h1>
         <p style={{ margin: "8px 0 0 0", opacity: 0.92, fontSize: "15px" }}>
           Overview of deliveries performance

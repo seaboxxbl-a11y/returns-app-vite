@@ -1,9 +1,14 @@
 /**
- * AuditService — central activity API (Sprint A12).
+ * AuditService — central activity API (Sprint A12 / Firestore Phase).
  *
- * Activity → AuditService → Timeline Builder → Audit UI
+ * Activity → AuditService → Firestore `auditTrail` → Timeline Builder → Audit UI
+ * localStorage kept as offline cache only.
  */
 
+import { auth } from "../../firebase/firebaseConfig";
+import {
+  resolveUserDisplayName,
+} from "../../platform/services/userDisplayName";
 import type {
   AuditEvent,
   AuditFilters,
@@ -19,10 +24,9 @@ import {
   appendStoredAuditEvent,
   clearStoredAuditEvents,
   listStoredAuditEvents,
-  replaceStoredAuditEvents,
 } from "./auditStore";
+import { writeAuditToFirestore } from "./firestoreAuditTrail";
 import { publishAuditEvent, subscribeAuditEvents } from "./realtimeBus";
-import { buildSeedAuditEvents } from "./seedEvents";
 import { buildAuditTimeline } from "./timelineBuilder";
 
 export type RecordAuditInput = Omit<AuditEvent, "id" | "timestamp"> & {
@@ -68,13 +72,53 @@ export function queryAuditEvents(filters: AuditFilters = {}): AuditQueryResult {
 }
 
 export function recordAuditEvent(input: RecordAuditInput): AuditEvent {
+  const id = input.id ?? uid("aud");
+  const timestamp = input.timestamp ?? new Date().toISOString();
   const event: AuditEvent = {
     ...input,
-    id: input.id ?? uid("aud"),
-    timestamp: input.timestamp ?? new Date().toISOString(),
+    id,
+    timestamp,
   };
+
+  // Offline-first cache
   appendStoredAuditEvent(event);
   publishAuditEvent(event);
+
+  const actionLabel =
+    typeof input.metadata?.actionLabel === "string"
+      ? input.metadata.actionLabel
+      : input.summary || input.action;
+
+  void (async () => {
+    try {
+      let performedBy = await resolveUserDisplayName(input.user);
+      if (!performedBy || performedBy.includes("@")) {
+        performedBy = "Unknown User";
+      }
+      await writeAuditToFirestore({
+        id,
+        action: String(actionLabel),
+        module: input.module,
+        description: input.summary || String(actionLabel),
+        performedBy,
+        performedByUid: auth.currentUser?.uid || "",
+        createdAt: timestamp,
+        entityType: input.entity,
+        entityId: input.entityId,
+        before: input.oldValue ?? null,
+        after: input.newValue ?? null,
+        entityLabel: input.entityLabel,
+        auditAction: input.action,
+        metadata: input.metadata ?? {},
+      });
+    } catch (err) {
+      console.warn(
+        "recordAuditEvent: Firestore write failed — offline cache retained",
+        err
+      );
+    }
+  })();
+
   return event;
 }
 
@@ -101,8 +145,9 @@ export function listAuditUsers(): string[] {
   return Array.from(new Set(listStoredAuditEvents().map((e) => e.user))).sort();
 }
 
+/** @deprecated Demo data removed — clears the trail instead of reseeding. */
 export function resetAuditDemoData(): void {
-  replaceStoredAuditEvents(buildSeedAuditEvents());
+  clearStoredAuditEvents();
 }
 
 export function clearAuditTrail(): void {

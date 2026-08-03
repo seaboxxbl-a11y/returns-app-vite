@@ -1,5 +1,6 @@
 /**
- * Notification centre hook (Sprint A13 / C1 live).
+ * Notification centre hook — Firestore realtime + offline cache.
+ * Appends live updates without full page refresh.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -56,8 +57,15 @@ export function useNotifications(initial?: NotificationFilters) {
   }, [filters, reload]);
 
   useEffect(() => {
-    return subscribeNotifications(() => reload());
-  }, [reload]);
+    return subscribeNotifications(() => {
+      // Firestore snapshot may replace the whole cache — re-query filtered view
+      const result = queryNotifications(filters);
+      setItems(result.items);
+      setUnreadCount(result.unreadCount);
+      setTookMs(result.tookMs);
+      setLoading(false);
+    });
+  }, [filters]);
 
   const updateFilters = useCallback((patch: Partial<NotificationFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));

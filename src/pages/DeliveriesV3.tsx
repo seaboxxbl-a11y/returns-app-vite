@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import {
   collection,
@@ -195,7 +194,6 @@ export default function DeliveriesV3() {
   const signatureRef = canvasRef as MutableRefObject<
     (HTMLCanvasElement & { clear?: () => void }) | null
   >;
-  const navigate = useNavigate();
   const isDriver = role === "driver";
 
   const toggleItem = (id: string) => {
@@ -844,13 +842,6 @@ export default function DeliveriesV3() {
             className="sbx-brand-mark"
             style={{ height: 44 }}
           />
-          <button
-            type="button"
-            onClick={() => void navigate("/")}
-            className="sbx-hero__link"
-          >
-            Return to homepage
-          </button>
         </div>
         <div className="sbx-hero__center">
           <h1 className="sbx-hero__title">SEABOXX LTD</h1>

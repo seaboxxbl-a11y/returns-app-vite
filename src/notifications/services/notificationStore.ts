@@ -1,6 +1,6 @@
 /**
- * Notification store — localStorage (Sprint A13).
- * Future: swap via setNotificationStoreAdapter().
+ * Notification store — Firestore source of truth + localStorage offline cache.
+ * Existing localStorage helpers retained (DO NOT remove).
  */
 
 import type {
@@ -12,6 +12,8 @@ const STORAGE_KEY = "sx_notifications_v1";
 const MAX = 500;
 
 let adapter: NotificationStoreAdapter | null = null;
+/** In-memory mirror of Firestore (or offline cache). */
+let memoryCache: AppNotification[] | null = null;
 
 export function setNotificationStoreAdapter(
   next: NotificationStoreAdapter | null
@@ -38,25 +40,43 @@ function defaultSave(items: AppNotification[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
 }
 
+/**
+ * Apply remote Firestore snapshot → memory + offline cache.
+ */
+export function syncNotificationsFromRemote(items: AppNotification[]): void {
+  const sorted = items
+    .slice()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX);
+  memoryCache = sorted;
+  defaultSave(sorted);
+}
+
 export function loadNotifications(): AppNotification[] {
+  if (memoryCache) return memoryCache;
   if (adapter) {
     const result = adapter.load();
     if (result instanceof Promise) {
-      // Sync API for React A13 — adapters should be sync for localStorage
       console.warn("Async notification adapters should resolve before UI bind.");
       return defaultLoad();
     }
+    memoryCache = result;
     return result;
   }
-  return defaultLoad();
+  const cached = defaultLoad();
+  memoryCache = cached;
+  return cached;
 }
 
 export function saveNotifications(items: AppNotification[]): void {
+  memoryCache = items
+    .slice()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX);
   if (adapter) {
-    void adapter.save(items);
-    return;
+    void adapter.save(memoryCache);
   }
-  defaultSave(items);
+  defaultSave(memoryCache);
 }
 
 export function upsertNotification(item: AppNotification): AppNotification[] {

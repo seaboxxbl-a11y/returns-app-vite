@@ -17,6 +17,7 @@ export type MappedNotificationSpec = {
   priority: NotificationPriority;
   icon: string;
   href: string | null;
+  openLabel: string | null;
   entity: string | null;
   entityId: string | null;
   customerId: string | null;
@@ -67,14 +68,26 @@ export function canonicalizePlatformEventType(eventType: string): string {
 }
 
 const SUPPORTED = new Set<string>([
-  // Credit Control
+  // Credit Control / Customer Timeline
   "invoice.created",
   "invoice.paid",
+  "invoice.overdue",
   "customer.blocked",
   "customer.unblocked",
+  "customer.note.created",
+  "customer.note.updated",
   "legal.notice.sent",
   "promise.created",
+  "promise.updated",
+  "promise.broken",
   "promise.fulfilled",
+  "reminder.sent",
+  "reminder.created",
+  "payment.allocated",
+  "pickup.created",
+  "shipment.released",
+  "import.completed",
+  "import.failed",
   // Payments
   "payment.created",
   "payment.updated",
@@ -86,8 +99,10 @@ const SUPPORTED = new Set<string>([
   "receipt.generated",
   // Deliveries
   "delivery.created",
+  "delivery.assigned",
   "delivery.started",
   "delivery.completed",
+  "delivery.failed",
   "delivery.signature.customer",
   "delivery.updated",
   "delivery.deleted",
@@ -116,7 +131,13 @@ type SpecSeed = {
   icon: string;
   title: string;
   href?: string | null;
+  openLabel?: string;
 };
+
+function customerTimelineHref(customerId: string | null): string {
+  if (!customerId) return "/credit-control";
+  return `/credit-control/customers/${encodeURIComponent(customerId)}?tab=timeline`;
+}
 
 const SPECS: Record<string, SpecSeed> = {
   "invoice.created": {
@@ -125,27 +146,53 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "invoice",
     title: "Invoice created",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
   },
   "invoice.paid": {
     type: "success",
     priority: "normal",
     icon: "invoice",
-    title: "Invoice paid",
+    title: "Payment Received",
+    href: "/",
+    openLabel: "Open Payments",
+  },
+  "invoice.overdue": {
+    type: "warning",
+    priority: "high",
+    icon: "invoice",
+    title: "Invoice Overdue",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
   },
   "customer.blocked": {
     type: "critical",
     priority: "urgent",
     icon: "customer",
-    title: "Customer blocked",
+    title: "Customer Blocked",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
   },
   "customer.unblocked": {
     type: "success",
     priority: "normal",
     icon: "customer",
-    title: "Customer unblocked",
+    title: "Customer Unblocked",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
+  },
+  "customer.note.created": {
+    type: "information",
+    priority: "normal",
+    icon: "note",
+    title: "Customer Note Added",
+    openLabel: "Open Customer Timeline",
+  },
+  "customer.note.updated": {
+    type: "information",
+    priority: "normal",
+    icon: "note",
+    title: "Customer Note Updated",
+    openLabel: "Open Customer Timeline",
   },
   "legal.notice.sent": {
     type: "warning",
@@ -153,13 +200,31 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "legal",
     title: "Legal notice sent",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
   },
   "promise.created": {
     type: "information",
     priority: "normal",
     icon: "promise",
-    title: "Payment promise created",
+    title: "Promise To Pay Created",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
+  },
+  "promise.updated": {
+    type: "information",
+    priority: "normal",
+    icon: "promise",
+    title: "Promise To Pay Updated",
+    href: "/credit-control",
+    openLabel: "Open Credit Control",
+  },
+  "promise.broken": {
+    type: "critical",
+    priority: "high",
+    icon: "promise",
+    title: "Promise Broken",
+    href: "/credit-control",
+    openLabel: "Open Credit Control",
   },
   "promise.fulfilled": {
     type: "success",
@@ -167,13 +232,71 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "promise",
     title: "Payment promise fulfilled",
     href: "/credit-control",
+    openLabel: "Open Credit Control",
   },
-  "payment.created": {
-    type: "information",
+  "reminder.sent": {
+    type: "warning",
+    priority: "normal",
+    icon: "reminder",
+    title: "Reminder Created",
+    href: "/credit-control",
+    openLabel: "Open Credit Control",
+  },
+  "reminder.created": {
+    type: "warning",
+    priority: "normal",
+    icon: "reminder",
+    title: "Reminder Created",
+    href: "/credit-control",
+    openLabel: "Open Credit Control",
+  },
+  "payment.allocated": {
+    type: "success",
     priority: "normal",
     icon: "payment",
-    title: "Payment created",
+    title: "Payment Allocated",
     href: "/",
+    openLabel: "Open Payments",
+  },
+  "pickup.created": {
+    type: "information",
+    priority: "normal",
+    icon: "delivery",
+    title: "Pickup Created",
+    href: "/",
+    openLabel: "Open Pickup / Dedouanement",
+  },
+  "shipment.released": {
+    type: "success",
+    priority: "normal",
+    icon: "delivery",
+    title: "Shipment Released",
+    href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
+  },
+  "import.completed": {
+    type: "success",
+    priority: "normal",
+    icon: "import",
+    title: "Import Completed",
+    href: "/credit-control/import-centre",
+    openLabel: "Open Import Centre",
+  },
+  "import.failed": {
+    type: "critical",
+    priority: "high",
+    icon: "import",
+    title: "Import Failed",
+    href: "/credit-control/import-centre",
+    openLabel: "Open Import Centre",
+  },
+  "payment.created": {
+    type: "success",
+    priority: "normal",
+    icon: "payment",
+    title: "Payment Received",
+    href: "/",
+    openLabel: "Open Payments",
   },
   "payment.updated": {
     type: "information",
@@ -181,6 +304,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "payment",
     title: "Payment updated",
     href: "/",
+    openLabel: "Open Payments",
   },
   "payment.cash": {
     type: "success",
@@ -188,6 +312,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "payment",
     title: "Cash payment",
     href: "/",
+    openLabel: "Open Payments",
   },
   "payment.bank_transfer": {
     type: "success",
@@ -195,6 +320,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "payment",
     title: "Bank transfer",
     href: "/",
+    openLabel: "Open Payments",
   },
   "cheque.received": {
     type: "information",
@@ -202,6 +328,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "cheque",
     title: "Cheque received",
     href: "/",
+    openLabel: "Open Payments",
   },
   "cheque.cleared": {
     type: "success",
@@ -209,6 +336,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "cheque",
     title: "Cheque cleared",
     href: "/",
+    openLabel: "Open Payments",
   },
   "cheque.rejected": {
     type: "critical",
@@ -216,6 +344,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "cheque",
     title: "Cheque rejected",
     href: "/",
+    openLabel: "Open Payments",
   },
   "receipt.generated": {
     type: "system",
@@ -223,6 +352,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "receipt",
     title: "Receipt generated",
     href: "/",
+    openLabel: "Open Payments",
   },
   "delivery.created": {
     type: "information",
@@ -230,6 +360,15 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "delivery",
     title: "Delivery created",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
+  },
+  "delivery.assigned": {
+    type: "information",
+    priority: "normal",
+    icon: "delivery",
+    title: "Delivery Assigned",
+    href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "delivery.started": {
     type: "information",
@@ -237,13 +376,23 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "delivery",
     title: "Delivery started",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "delivery.completed": {
     type: "success",
     priority: "normal",
     icon: "delivery",
-    title: "Delivery completed",
+    title: "Delivery Completed",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
+  },
+  "delivery.failed": {
+    type: "critical",
+    priority: "high",
+    icon: "delivery",
+    title: "Delivery Failed",
+    href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "delivery.signature.customer": {
     type: "success",
@@ -251,6 +400,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "signature",
     title: "Customer signature captured",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "delivery.updated": {
     type: "information",
@@ -258,6 +408,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "delivery",
     title: "Delivery updated",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "delivery.deleted": {
     type: "warning",
@@ -265,6 +416,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "delivery",
     title: "Delivery deleted",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "delivery.pdf.generated": {
     type: "system",
@@ -272,13 +424,15 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "pdf",
     title: "Delivery PDF generated",
     href: "/deliveries-v3",
+    openLabel: "Open Deliveries",
   },
   "return.created": {
     type: "information",
     priority: "normal",
     icon: "return",
-    title: "Return created",
+    title: "Return Created",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.assigned": {
     type: "information",
@@ -286,6 +440,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "return",
     title: "Return assigned",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.started": {
     type: "information",
@@ -293,13 +448,15 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "return",
     title: "Return started",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.completed": {
     type: "success",
     priority: "normal",
     icon: "return",
-    title: "Return completed",
+    title: "Return Completed",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.failed": {
     type: "critical",
@@ -307,6 +464,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "return",
     title: "Return failed",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.updated": {
     type: "information",
@@ -314,6 +472,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "return",
     title: "Return updated",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.photo.uploaded": {
     type: "system",
@@ -321,6 +480,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "photo",
     title: "Return photo uploaded",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.signature": {
     type: "success",
@@ -328,6 +488,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "signature",
     title: "Return signature captured",
     href: "/",
+    openLabel: "Open Returns",
   },
   "return.pdf.generated": {
     type: "system",
@@ -335,6 +496,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "pdf",
     title: "Return PDF generated",
     href: "/",
+    openLabel: "Open Returns",
   },
   "accounting.entry.created": {
     type: "information",
@@ -342,6 +504,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "accountant",
     title: "Accounting entry created",
     href: "/credit-control/workbench",
+    openLabel: "Open Accountant Workbench",
   },
   "accounting.reconciliation.completed": {
     type: "success",
@@ -349,6 +512,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "accountant",
     title: "Reconciliation completed",
     href: "/supplier-ledger",
+    openLabel: "Open Supplier Ledger",
   },
   "report.generated": {
     type: "system",
@@ -356,13 +520,15 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "report",
     title: "Report generated",
     href: "/credit-control/reports",
+    openLabel: "Open Reports",
   },
   "export.generated": {
-    type: "system",
-    priority: "low",
+    type: "success",
+    priority: "normal",
     icon: "export",
-    title: "Export generated",
+    title: "Large Export Finished",
     href: "/credit-control/reports",
+    openLabel: "Open Reports",
   },
   "aging.generated": {
     type: "system",
@@ -370,6 +536,7 @@ const SPECS: Record<string, SpecSeed> = {
     icon: "report",
     title: "Aging report generated",
     href: "/credit-control/reports",
+    openLabel: "Open Reports",
   },
 };
 
@@ -394,13 +561,20 @@ export function mapPlatformEventToNotification(
     [customerName, invoiceId, entityId].filter(Boolean).join(" · ") ||
     canonical;
 
+  const href =
+    canonical === "customer.note.created" ||
+    canonical === "customer.note.updated"
+      ? customerTimelineHref(customerId)
+      : seed.href ?? null;
+
   return {
     canonicalEventType: canonical,
     source: moduleToSource(event.module),
     type: seed.type,
     priority: seed.priority,
     icon: seed.icon,
-    href: seed.href ?? null,
+    href,
+    openLabel: seed.openLabel ?? null,
     entity: event.entity ?? (invoiceId ? "invoice" : customerId ? "customer" : null),
     entityId,
     customerId,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "firebase/auth";
 import { onAuthStateChanged } from "firebase/auth";
 import { signInWithGoogle, logout } from "../firebase/auth";
@@ -20,8 +20,6 @@ import CustomsTab from "../components/CustomsTab";
 import DriversTab from "../components/DriversTab";
 import CimDeliveriesPortal from "../components/CimDeliveriesPortal";
 import {
-  ALLOWED_DASHBOARD_ROLES,
-  canManageReturns,
   isCimPortalRole,
   isMerchandisingRole,
   normalizeRole,
@@ -35,16 +33,24 @@ import {
   offlineQueuesPendingCount,
   syncAllOfflineQueuesToFirestore,
 } from "../utils/offlineQueueSync";
-import { getSupplierLedgerPermissions } from "../services/permissionService";
 import RouteFallback from "../ui/components/RouteFallback";
+import { usePlatformPermissions } from "../platform/PlatformPermissionsContext";
+import { ACCESS_DENIED_MESSAGE } from "../platform/RequirePlatformPermission";
+
+type DashTab = "returns" | "payments" | "customs" | "pickup dedouanement";
+
+function tabFromPath(pathname: string): DashTab {
+  if (pathname === "/payments") return "payments";
+  if (pathname === "/customs") return "customs";
+  if (pathname === "/pickup-dedouanement") return "pickup dedouanement";
+  return "returns";
+}
 
 export default function Dashboard() {
   const location = useLocation();
-  // ✅ ADD pickup dedouanement to tab type (SAFE)
-  const [activeTab, setActiveTab] = useState<
-    "returns" | "payments" | "customs" | "pickup dedouanement"
-  >("returns");
-
+  const navigate = useNavigate();
+  const { can, loading: permissionsLoading } = usePlatformPermissions();
+  const activeTab = tabFromPath(location.pathname);
 
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<string | null>(null);
@@ -57,33 +63,13 @@ export default function Dashboard() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [offlinePendingCount, setOfflinePendingCount] = useState(0);
   const [migrationRunning, setMigrationRunning] = useState(false);
-  const [canSeeSupplierLedger, setCanSeeSupplierLedger] = useState<boolean>(false);
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!user?.email) {
-        setCanSeeSupplierLedger(false);
-        return;
-      }
+  const canDeliveries = permissionsLoading || can("deliveries");
 
-      const allowedEmails = await getSupplierLedgerPermissions();
-      const normalizedUser = user.email.toLowerCase().trim();
-      const normalizedList = (allowedEmails || []).map((e: string) =>
-        e.toLowerCase().trim()
-      );
-      const hasAccess = normalizedList.includes(normalizedUser);
-
-      console.log("TAB CHECK:", {
-        user: normalizedUser,
-        allowed: normalizedList,
-        result: hasAccess,
-      });
-
-      setCanSeeSupplierLedger(hasAccess);
-    });
-
-    return () => unsub();
-  }, []);
+  // Strict checks (after load) for tab content protection
+  const allowReturns = can("returns");
+  const allowPayments = can("payments");
+  const allowDedouanement = can("dedouanement");
 
   const handleSync = useCallback(async () => {
     if (isSyncing) return;
@@ -145,13 +131,62 @@ export default function Dashboard() {
     [usersList]
   );
 
-  // ✅ DRIVER CHECK
- 
+  // ✅ DRIVER CHECK — redirect away from customs via URL
   useEffect(() => {
     if (isDriver && activeTab === "customs") {
-      setActiveTab("pickup dedouanement"); // 🔥 improved
+      navigate(
+        allowDedouanement || permissionsLoading
+          ? "/pickup-dedouanement"
+          : allowReturns
+            ? "/returns"
+            : allowPayments
+              ? "/payments"
+              : "/returns",
+        { replace: true }
+      );
     }
-  }, [isDriver]);
+  }, [
+    isDriver,
+    activeTab,
+    allowDedouanement,
+    allowReturns,
+    allowPayments,
+    permissionsLoading,
+    navigate,
+  ]);
+
+  // Switch away from modules the user cannot access via platformPermissions
+  useEffect(() => {
+    if (permissionsLoading || isMerchandising) return;
+
+    const tabOk = (tab: DashTab): boolean => {
+      if (tab === "returns") return allowReturns;
+      if (tab === "payments") return allowPayments;
+      if (tab === "pickup dedouanement") return allowDedouanement;
+      if (tab === "customs") return !isDriver;
+      return false;
+    };
+
+    if (tabOk(activeTab)) return;
+
+    const fallback: Array<{ tab: DashTab; path: string }> = [
+      { tab: "returns", path: "/returns" },
+      { tab: "payments", path: "/payments" },
+      { tab: "pickup dedouanement", path: "/pickup-dedouanement" },
+      { tab: "customs", path: "/customs" },
+    ];
+    const next = fallback.find((f) => tabOk(f.tab));
+    if (next) navigate(next.path, { replace: true });
+  }, [
+    permissionsLoading,
+    isMerchandising,
+    isDriver,
+    activeTab,
+    allowReturns,
+    allowPayments,
+    allowDedouanement,
+    navigate,
+  ]);
 
   /* OFFLINE AUTO LOGIN */
   useEffect(() => {
@@ -314,197 +349,21 @@ export default function Dashboard() {
 
   if (isCimPortalRole(role ?? "")) {
     return (
-      <div className="sbx-ops">
-        <div className="sbx-ops-inner">
-          <div className="sbx-header sbx-card--static">
-            <div>
-              <p className="sbx-eyebrow">Seaboxx</p>
-              <h1 className="sbx-title">CIM portal</h1>
-              <p className="sbx-subtitle">Completed deliveries sent to CIM</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.removeItem("seaboxxUserEmail");
-                localStorage.removeItem("seaboxxUserRole");
-                logout();
-              }}
-              className="sbx-btn sbx-btn--danger"
-            >
-              Logout
-            </button>
-          </div>
-          <CimDeliveriesPortal user={user} />
+      <div>
+        <div className="mb-4">
+          <p className="sbx-eyebrow">Seaboxx</p>
+          <h1 className="sbx-title">CIM portal</h1>
+          <p className="sbx-subtitle">Completed deliveries sent to CIM</p>
         </div>
+        <CimDeliveriesPortal user={user} />
       </div>
     );
   }
 
-  /* MAIN UI */
+  /* CONTENT ONLY — chrome lives in AppShell */
   return (
-    <div className="sbx-ops sbx-fade-in">
-      <div className="sbx-ops-inner">
-        {!isOnline && (
-          <div className="sbx-banner sbx-banner--warn" role="status">
-            Offline mode – data will sync automatically
-          </div>
-        )}
-
-        {/* HEADER */}
-        <header className="sbx-header sbx-card--static">
-          <div className="sbx-nav w-full md:flex-1">
-            {!isMerchandising && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("returns")}
-                  className={`sbx-nav-item ${
-                    activeTab === "returns" ? "sbx-nav-item--active" : ""
-                  }`}
-                >
-                  Returns
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("payments")}
-                  className={`sbx-nav-item ${
-                    activeTab === "payments" ? "sbx-nav-item--active" : ""
-                  }`}
-                >
-                  Payments
-                </button>
-              </>
-            )}
-            <Link
-              to="/deliveries-v3"
-              className={`sbx-nav-item ${
-                location.pathname === "/deliveries-v3" ? "sbx-nav-item--active" : ""
-              }`}
-            >
-              {isMerchandising ? "Supermarket" : "Deliveries"}
-            </Link>
-
-            {canSeeSupplierLedger && (
-              <Link
-                to="/supplier-ledger"
-                className={`sbx-nav-item ${
-                  location.pathname === "/supplier-ledger"
-                    ? "sbx-nav-item--active"
-                    : ""
-                }`}
-              >
-                Supplier Ledger
-              </Link>
-            )}
-
-            <Link
-              to="/credit-control"
-              className={`sbx-nav-item ${
-                location.pathname.startsWith("/credit-control")
-                  ? "sbx-nav-item--active"
-                  : ""
-              }`}
-            >
-              Credit Control
-            </Link>
-
-            {!isDriver && !isMerchandising && (
-              <Link
-                to="/executive-dashboard"
-                className={`sbx-nav-item ${
-                  location.pathname === "/executive-dashboard"
-                    ? "sbx-nav-item--active"
-                    : ""
-                }`}
-              >
-                Executive
-              </Link>
-            )}
-
-            {!isDriver && !isMerchandising && (
-              <>
-                <Link to="/notifications" className="sbx-nav-item">
-                  Notifications
-                </Link>
-                <Link to="/activity" className="sbx-nav-item">
-                  Activity
-                </Link>
-              </>
-            )}
-
-            {/* Delivery analytics: allowed roles only — never show to drivers */}
-            {!isMerchandising &&
-              ALLOWED_DASHBOARD_ROLES.includes(normalizeRole(role)) && (
-                <Link to="/dashboard" className="sbx-nav-item">
-                  Delivery dashboard
-                </Link>
-              )}
-
-            {!isDriver && !isMerchandising && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("customs")}
-                className={`sbx-nav-item ${
-                  activeTab === "customs" ? "sbx-nav-item--active" : ""
-                }`}
-              >
-                Customs
-              </button>
-            )}
-
-            {!isMerchandising && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("pickup dedouanement")}
-                className={`sbx-nav-item ${
-                  activeTab === "pickup dedouanement" ? "sbx-nav-item--active" : ""
-                }`}
-              >
-                Pickup / Dedouanement
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:items-center sm:justify-end w-full md:w-auto shrink-0">
-            <div className="text-sm font-semibold text-slate-800 truncate max-w-[16rem]">
-              {usersList.find((u) => u.email === user.email)?.name || user.email}
-            </div>
-
-            <span
-              className={`sbx-chip ${isOnline ? "sbx-chip--online" : "sbx-chip--offline"}`}
-              role="status"
-            >
-              <span className="sbx-chip-dot" aria-hidden />
-              {isOnline ? "Online" : "Offline"}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => {
-                window.location.href = `${window.location.origin}?refresh=${new Date().getTime()}`;
-              }}
-              className="sbx-btn sbx-btn--primary"
-            >
-              Refresh App
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.removeItem("seaboxxUserEmail");
-                localStorage.removeItem("seaboxxUserRole");
-                logout();
-              }}
-              className="sbx-btn sbx-btn--danger"
-            >
-              Logout
-            </button>
-          </div>
-        </header>
-
-        {/* TABS */}
-        {isMerchandising && (
+    <div>
+        {isMerchandising && canDeliveries && (
           <div className="sbx-card text-center">
             <p className="mb-4 text-sm text-slate-600">
               Supermarket deliveries use the dedicated Deliveries V3 page.
@@ -515,7 +374,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {!isMerchandising && activeTab === "returns" && (
+        {!isMerchandising && activeTab === "returns" && allowReturns && (
           <ReturnsTab
             user={user}
             role={role}
@@ -525,7 +384,7 @@ export default function Dashboard() {
           />
         )}
 
-        {!isMerchandising && activeTab === "payments" && (
+        {!isMerchandising && activeTab === "payments" && allowPayments && (
           <PaymentsTab
             user={user}
             role={role}
@@ -540,10 +399,24 @@ export default function Dashboard() {
           <CustomsTab />
         )}
 
-        {!isMerchandising && activeTab === "pickup dedouanement" && (
-          <DriversTab isDriver={isDriver} />
-        )}
-      </div>
+        {!isMerchandising &&
+          activeTab === "pickup dedouanement" &&
+          allowDedouanement && <DriversTab isDriver={isDriver} />}
+
+        {!isMerchandising &&
+          !permissionsLoading &&
+          ((activeTab === "returns" && !allowReturns) ||
+            (activeTab === "payments" && !allowPayments) ||
+            (activeTab === "pickup dedouanement" && !allowDedouanement)) && (
+            <div className="sbx-card" role="alert">
+              <p className="text-sm font-semibold text-slate-800">
+                {ACCESS_DENIED_MESSAGE}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                You do not have permission to view this section.
+              </p>
+            </div>
+          )}
     </div>
   );
 }
