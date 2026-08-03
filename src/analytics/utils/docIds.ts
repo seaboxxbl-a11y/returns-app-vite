@@ -2,6 +2,11 @@
  * Safe document id helpers for Analytics (Sprint A4).
  */
 
+import {
+  salesBusinessKeyDocId,
+  type SalesBusinessKeyInput,
+} from "./salesBusinessKey";
+
 export function toAnalyticsDocId(value: string): string {
   return String(value ?? "")
     .trim()
@@ -31,14 +36,12 @@ export function stockSnapshotDocId(
   return toAnalyticsDocId(`${date}|${warehouse}|${productKey}`);
 }
 
-export function salesTxDocId(
-  invoiceNumber: string,
-  productKey: string,
-  rowIndex: number,
-  date: string
-): string {
-  const base = invoiceNumber.trim()
-    ? `${invoiceNumber}|${productKey}|${date}|${rowIndex}`
-    : `${date}|${productKey}|${rowIndex}`;
-  return toAnalyticsDocId(base);
+/**
+ * Stable ax_salesTransactions document id (SHA-256 of business key).
+ * Does NOT include rowIndex — same business line always maps to the same id.
+ */
+export async function salesTxDocId(
+  input: SalesBusinessKeyInput
+): Promise<string> {
+  return salesBusinessKeyDocId(input);
 }

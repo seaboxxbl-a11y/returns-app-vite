@@ -16,6 +16,9 @@ import type { ParserResult } from "../../models/parser";
 import { AnalyticsParserError } from "../parser/parserErrors";
 import { runAnalyticsParser } from "../parser/runParser";
 import { summarizeParserResult } from "../parser/previewBuilder";
+import { sha256HexFromBuffer } from "../../utils/hash";
+import { findImportHistoryByFileHash } from "./persistence/historyRepository";
+import { DuplicateFileError } from "./DuplicateFileError";
 
 export type ImportEngineStage =
   | "idle"
@@ -87,6 +90,9 @@ function withStatus(
 function mapParserError(
   err: unknown
 ): { code: AnalyticsImportErrorCode; message: string } {
+  if (err instanceof DuplicateFileError) {
+    return { code: "duplicate_file", message: err.message };
+  }
   if (err instanceof AnalyticsParserError) {
     if (err.code === "invalid_file") {
       return { code: "invalid_file", message: err.message };
@@ -100,6 +106,9 @@ function mapParserError(
     return { code: "import_failed", message: err.message };
   }
   const raw = err instanceof Error ? err.message : String(err ?? "");
+  if (raw === "This file has already been imported.") {
+    return { code: "duplicate_file", message: raw };
+  }
   return { code: "unknown_error", message: raw || "Unknown error." };
 }
 
@@ -163,6 +172,13 @@ export async function runParsePreviewWorkflow(
   emit("fileSelected", 5, "Upload File");
 
   try {
+    emit("loadingWorkbook", 8, "Hashing file");
+    const fileHash = await sha256HexFromBuffer(await file.arrayBuffer());
+    const prior = await findImportHistoryByFileHash(fileHash);
+    if (prior) {
+      throw new DuplicateFileError("This file has already been imported.");
+    }
+
     const parserResult = await runAnalyticsParser(file, sourceType, (p) => {
       let stage: ImportEngineStage = "loadingWorkbook";
       if (p.phase.includes("worksheet")) stage = "detectingWorksheet";
@@ -176,6 +192,8 @@ export async function runParsePreviewWorkflow(
       job = withStatus(job, stage === "mappingColumns" ? "mappingColumns" : "validating");
       emit(stage, p.percent, p.detail ? `${p.phase} (${p.detail})` : p.phase);
     });
+
+    parserResult.fileHash = fileHash;
 
     const validation = toValidation(parserResult);
     const preview = summarizeParserResult(parserResult);

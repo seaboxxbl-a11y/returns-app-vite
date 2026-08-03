@@ -2,17 +2,17 @@
  * Smart import orchestrator — dry run + safe persistence (Sprint A4).
  */
 
-import type { AnalyticsImportMode } from "../../../config/importModes";
-import { ANALYTICS_IMPORT_MODES } from "../../../config/importModes";
-import type { AnalyticsImportSourceType } from "../../../models/import";
+import type { AnalyticsImportMode } from "../../config/importModes";
+import { ANALYTICS_IMPORT_MODES } from "../../config/importModes";
+import type { AnalyticsImportSourceType } from "../../models/import";
 import type {
   DuplicateSummary,
   EntityChange,
   ImportResult,
   ImportStatistics,
-} from "../../../models/import/ImportResult";
-import type { ParserResult } from "../../../models/parser";
-import { auth } from "../../../../firebase/firebaseConfig";
+} from "../../models/import/ImportResult";
+import type { ParserResult } from "../../models/parser";
+import { auth } from "../../../firebase/firebaseConfig";
 import {
   detectDuplicateCustomers,
   detectDuplicateInvoices,
@@ -22,35 +22,58 @@ import {
   detectDuplicateSuppliers,
   detectEntityChanges,
   resolveDuplicates,
-} from "../deduplication";
-import { commitBatches, type BatchOp } from "../persistence/batchWriter";
-import { planCustomerUpserts } from "../persistence/customerRepository";
-import { saveImportHistory } from "../persistence/historyRepository";
-import { importLog } from "../persistence/importLogger";
-import { planInvoiceUpserts } from "../persistence/invoiceRepository";
-import { planPaymentUpserts } from "../persistence/paymentRepository";
-import { planProductUpserts } from "../persistence/productRepository";
+} from "./deduplication";
+import { DuplicateFileError } from "./DuplicateFileError";
+import { commitBatches, type BatchOp } from "./persistence/batchWriter";
+import { planCustomerUpserts } from "./persistence/customerRepository";
+import {
+  findImportHistoryByFileHash,
+  saveImportHistory,
+} from "./persistence/historyRepository";
+import { importLog } from "./persistence/importLogger";
+import { planInvoiceUpserts } from "./persistence/invoiceRepository";
+import { planPaymentUpserts } from "./persistence/paymentRepository";
+import { planProductUpserts } from "./persistence/productRepository";
 import {
   planSalespersonUpserts,
   planSalesUpserts,
-} from "../persistence/salesRepository";
-import { planStockUpserts } from "../persistence/stockRepository";
-import { planSupplierUpserts } from "../persistence/supplierRepository";
+} from "./persistence/salesRepository";
+import { validateSalesDuplicatesAfterImport } from "./persistence/salesDuplicateValidation";
+import { planStockUpserts } from "./persistence/stockRepository";
+import { planSupplierUpserts } from "./persistence/supplierRepository";
 import {
   appendJobPaths,
   beginImportJob,
   createJobId,
   failAndRollback,
   finishImportJob,
-} from "../persistence/transactionManager";
+} from "./persistence/transactionManager";
 
 const MS_PER_WRITE = 8;
+const DUPLICATE_FILE_MESSAGE = "This file has already been imported.";
 
 export type SmartImportProgress = {
   phase: string;
   percent: number;
   detail?: string;
 };
+
+async function assertFileNotAlreadyImported(
+  fileHash: string | undefined,
+  fileName: string
+): Promise<void> {
+  if (!fileHash) return;
+  const prior = await findImportHistoryByFileHash(fileHash);
+  if (prior) {
+    importLog("warn", DUPLICATE_FILE_MESSAGE, {
+      fileHash,
+      fileName,
+      priorJobId: prior.jobId,
+      priorDate: prior.date,
+    });
+    throw new DuplicateFileError(DUPLICATE_FILE_MESSAGE);
+  }
+}
 
 async function planOpsForSource(
   sourceType: AnalyticsImportSourceType,
@@ -225,6 +248,14 @@ export async function analyseImport(
     .filter((i) => i.severity === "error")
     .map((i) => i.message);
 
+  // Soft check — warn in dry run if file was already imported
+  if (parserResult.fileHash) {
+    const prior = await findImportHistoryByFileHash(parserResult.fileHash);
+    if (prior) {
+      errors.push(DUPLICATE_FILE_MESSAGE);
+    }
+  }
+
   const statistics = buildStatistics(
     parserResult.rowsRead,
     changes,
@@ -265,12 +296,19 @@ export async function commitImport(
     throw new Error("Rebuild mode is not implemented.");
   }
 
+  // Hard gate: same file bytes must not be imported twice.
+  options.onProgress?.({ phase: "Checking file history", percent: 2 });
+  await assertFileNotAlreadyImported(
+    parserResult.fileHash,
+    parserResult.fileName
+  );
+
   const started = performance.now();
   const sourceType = parserResult.importType as AnalyticsImportSourceType;
   const jobId = createJobId();
   const writtenPaths: string[] = [];
 
-  onProgress?.({ phase: "Starting transaction", percent: 5 });
+  options.onProgress?.({ phase: "Starting transaction", percent: 5 });
   await beginImportJob({
     jobId,
     importType: sourceType,
@@ -279,7 +317,7 @@ export async function commitImport(
   });
 
   try {
-    onProgress?.({ phase: "Planning writes", percent: 15 });
+    options.onProgress?.({ phase: "Planning writes", percent: 15 });
     const { ops, changes } = await planOpsForSource(
       sourceType,
       parserResult.rows,
@@ -291,15 +329,15 @@ export async function commitImport(
       parserResult.rows
     );
 
-    onProgress?.({ phase: "Batch save", percent: 25 });
+    options.onProgress?.({ phase: "Batch save", percent: 25 });
     await commitBatches(ops, {
       signal: options.signal,
       onProgress: (p) => {
         const pct =
-          25 + Math.round((p.written / Math.max(p.total, 1)) * 65);
+          25 + Math.round((p.written / Math.max(p.total, 1)) * 55);
         options.onProgress?.({
           phase: "Batch save",
-          percent: Math.min(pct, 90),
+          percent: Math.min(pct, 80),
           detail: `${p.written}/${p.total}`,
         });
       },
@@ -309,6 +347,18 @@ export async function commitImport(
       },
     });
 
+    const postImportErrors: string[] = [];
+    if (sourceType === "journalDeVente") {
+      options.onProgress?.({
+        phase: "Validating sales duplicates",
+        percent: 88,
+      });
+      const validation = await validateSalesDuplicatesAfterImport();
+      if (validation.hasDuplicates && validation.errorMessage) {
+        postImportErrors.push(validation.errorMessage);
+      }
+    }
+
     const durationMs = Math.round(performance.now() - started);
     const warnings = parserResult.issues
       .filter((i) => i.severity === "warning")
@@ -317,11 +367,15 @@ export async function commitImport(
       parserResult.rowsRead,
       changes,
       warnings.length,
-      0,
+      postImportErrors.length,
       durationMs
     );
 
-    await finishImportJob(jobId, "completed");
+    await finishImportJob(
+      jobId,
+      postImportErrors.length ? "failed" : "completed",
+      postImportErrors[0]
+    );
 
     const user = auth.currentUser;
     await saveImportHistory({
@@ -337,17 +391,22 @@ export async function commitImport(
       rowsSkipped: statistics.rowsSkipped,
       duplicates: statistics.duplicatesPrevented,
       warnings: warnings.length,
-      errors: 0,
-      status: "completed",
+      errors: postImportErrors.length,
+      status: postImportErrors.length ? "failed" : "completed",
       fileName: parserResult.fileName,
       jobId,
+      fileHash: parserResult.fileHash || null,
     });
 
-    importLog("info", "Import completed", { jobId, durationMs });
+    importLog("info", "Import completed", {
+      jobId,
+      durationMs,
+      postImportErrors: postImportErrors.length,
+    });
     options.onProgress?.({ phase: "Completed", percent: 100 });
 
     return {
-      ok: true,
+      ok: postImportErrors.length === 0,
       dryRun: false,
       importType: sourceType,
       mode,
@@ -357,9 +416,11 @@ export async function commitImport(
       duplicates,
       changes: changes.slice(0, 500),
       warnings: warnings.slice(0, 100),
-      errors: [],
-      status: "completed",
-      message: "Import completed successfully.",
+      errors: postImportErrors,
+      status: postImportErrors.length ? "failed" : "completed",
+      message: postImportErrors.length
+        ? postImportErrors[0]
+        : "Import completed successfully.",
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

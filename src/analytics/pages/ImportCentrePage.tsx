@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
+import AnalyticsNav from "../components/AnalyticsNav";
 import DryRunSummary from "../components/import/DryRunSummary";
 import EmptyImportState from "../components/import/EmptyImportState";
 import ImportCard, {
@@ -35,7 +36,6 @@ export default function ImportCentrePage() {
   const engine = useImportEngine();
   const history = useImportHistory();
   const [showHistory, setShowHistory] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const cardStatus = useCallback(
     (source: AnalyticsImportSourceType): ImportCardStatus => {
@@ -82,7 +82,7 @@ export default function ImportCentrePage() {
 
   const onUpload = useCallback(
     async (sourceType: AnalyticsImportSourceType, file: File) => {
-      setActionError(null);
+      engine.clearActionError();
       await engine.startParse(sourceType, file);
     },
     [engine]
@@ -96,8 +96,19 @@ export default function ImportCentrePage() {
 
   const errorCode = useMemo(
     () =>
-      engine.state.stage === "failed" ? engine.state.job?.errorCode ?? null : null,
-    [engine.state]
+      engine.actionErrorCode ??
+      (engine.state.stage === "failed"
+        ? engine.state.job?.errorCode ?? null
+        : null),
+    [engine.actionErrorCode, engine.state]
+  );
+
+  const errorDetail = useMemo(
+    () =>
+      engine.actionErrorDetail ||
+      engine.state.job?.errorMessage ||
+      null,
+    [engine.actionErrorDetail, engine.state.job?.errorMessage]
   );
 
   return (
@@ -105,22 +116,25 @@ export default function ImportCentrePage() {
       <div className="sbx-ops-inner" style={{ maxWidth: "100rem" }}>
         <div className="sbx-header sbx-card--static">
           <div>
-            <p className="sbx-eyebrow">Seaboxx Analytics</p>
+            <AnalyticsNav />
+            <p className="sbx-eyebrow mt-3">Seaboxx Analytics</p>
             <h1 className="sbx-title">Import Centre</h1>
             <p className="sbx-subtitle">
               Parse, analyse duplicates, then import safely into Analytics
               collections only.
             </p>
           </div>
-          <ImportToolbar
-            mode={engine.mode}
-            onModeChange={engine.setMode}
-            onRefresh={() => {
-              engine.reset();
-              void history.reload();
-            }}
-            onShowHistory={() => setShowHistory((v) => !v)}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ImportToolbar
+              mode={engine.mode}
+              onModeChange={engine.setMode}
+              onRefresh={() => {
+                engine.reset();
+                void history.reload();
+              }}
+              onShowHistory={() => setShowHistory((v) => !v)}
+            />
+          </div>
         </div>
 
         <div className="sbx-card">
@@ -149,11 +163,9 @@ export default function ImportCentrePage() {
                   void engine
                     .runImport()
                     .then(() => history.reload())
-                    .catch((err) =>
-                      setActionError(
-                        err instanceof Error ? err.message : String(err)
-                      )
-                    );
+                    .catch(() => {
+                      /* error surfaced via engine.actionErrorCode */
+                    });
                 }}
                 className="sbx-btn sbx-btn--primary"
               >
@@ -212,9 +224,9 @@ export default function ImportCentrePage() {
 
         <ImportErrorState
           code={errorCode}
-          detail={engine.state.job?.errorMessage || actionError}
+          detail={errorDetail}
           onDismiss={() => {
-            setActionError(null);
+            engine.clearActionError();
             engine.reset();
           }}
         />

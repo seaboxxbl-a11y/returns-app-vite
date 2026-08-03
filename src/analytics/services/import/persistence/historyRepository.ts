@@ -9,9 +9,10 @@ import {
   limit,
   orderBy,
   query,
+  where,
   serverTimestamp,
 } from "firebase/firestore";
-import { db } from "../../../firebase/firebaseConfig";
+import { db } from "../../../../firebase/firebaseConfig";
 import type { ImportHistoryRecord } from "../../../models/import/ImportResult";
 import { ANALYTICS_COLLECTIONS } from "../../collections";
 
@@ -42,4 +43,28 @@ export async function listAnalyticsImportHistory(
     const data = d.data() as Omit<ImportHistoryRecord, "id">;
     return { id: d.id, ...data };
   });
+}
+
+/**
+ * Returns an existing completed history row for this file hash, if any.
+ */
+export async function findImportHistoryByFileHash(
+  fileHash: string
+): Promise<ImportHistoryRecord | null> {
+  const hash = String(fileHash ?? "").trim();
+  if (!hash) return null;
+  const snap = await getDocs(
+    query(
+      collection(db, ANALYTICS_COLLECTIONS.importHistory),
+      where("fileHash", "==", hash),
+      limit(10)
+    )
+  );
+  for (const d of snap.docs) {
+    const data = d.data() as Omit<ImportHistoryRecord, "id">;
+    if (data.status === "completed") {
+      return { id: d.id, ...data };
+    }
+  }
+  return null;
 }

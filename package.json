@@ -8,7 +8,9 @@
     "generate:pwa-icons": "node scripts/generate-pwa-icons.cjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "migrate:sales:dry-run": "node scripts/migrate-legacy-sales-transactions.cjs --dry-run",
+    "migrate:sales:execute": "node scripts/migrate-legacy-sales-transactions.cjs --execute"
   },
   "dependencies": {
     "file-saver": "^2.0.5",

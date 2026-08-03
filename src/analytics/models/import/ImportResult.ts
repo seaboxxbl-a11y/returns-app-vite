@@ -120,4 +120,6 @@ export type ImportHistoryRecord = {
   status: "completed" | "failed" | "cancelled" | "rolledBack";
   fileName: string;
   jobId: string;
+  /** SHA-256 of the imported file bytes — used to block re-import of the same file. */
+  fileHash?: string | null;
 };

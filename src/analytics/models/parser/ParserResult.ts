@@ -22,4 +22,6 @@ export type ParserResult = {
   issues: ParserValidationIssue[];
   durationMs: number;
   progressMessage?: string;
+  /** SHA-256 of source file bytes (set by import engine). */
+  fileHash?: string;
 };

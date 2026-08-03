@@ -23,7 +23,7 @@ const ERROR_COPY: Record<
   },
   duplicate_file: {
     title: "Duplicate File",
-    description: "This file appears to have already been imported.",
+    description: "This file has already been imported.",
   },
   import_failed: {
     title: "Import Failed",
