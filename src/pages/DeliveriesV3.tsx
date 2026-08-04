@@ -194,6 +194,9 @@ export default function DeliveriesV3() {
   const signatureRef = canvasRef as MutableRefObject<
     (HTMLCanvasElement & { clear?: () => void }) | null
   >;
+  /** UI-only: focus / scroll target for the signature pad container. */
+  const signPadWrapRef = useRef<HTMLDivElement | null>(null);
+  const signModalScrollRef = useRef<HTMLDivElement | null>(null);
   const isDriver = role === "driver";
 
   const toggleItem = (id: string) => {
@@ -334,6 +337,41 @@ export default function DeliveriesV3() {
     return () => unsub();
   }, []);
 
+  /** UI-only: lock background scroll + bring signature pad into view on open. */
+  useEffect(() => {
+    if (!signing || !signType) return;
+
+    const prevOverflow = document.body.style.overflow;
+    const prevTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+
+    window.scrollTo(0, 0);
+    signModalScrollRef.current?.scrollTo(0, 0);
+
+    const focusPad = () => {
+      window.scrollTo(0, 0);
+      signModalScrollRef.current?.scrollTo(0, 0);
+      const pad = signPadWrapRef.current;
+      if (!pad) return;
+      pad.focus({ preventScroll: true });
+      pad.scrollIntoView({ block: "start", inline: "nearest", behavior: "auto" });
+    };
+
+    const raf1 = requestAnimationFrame(() => {
+      focusPad();
+      requestAnimationFrame(focusPad);
+    });
+    const t = window.setTimeout(focusPad, 50);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      window.clearTimeout(t);
+      document.body.style.overflow = prevOverflow;
+      document.body.style.touchAction = prevTouchAction;
+    };
+  }, [signing, signType]);
+
   useEffect(() => {
     if (!signing) return;
     const canvas = canvasRef.current;
@@ -341,10 +379,23 @@ export default function DeliveriesV3() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      if (canvas.width === w && canvas.height === h) return;
+      canvas.width = w;
+      canvas.height = h;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    };
+
+    syncSize();
+    requestAnimationFrame(syncSize);
+
     (canvas as HTMLCanvasElement & { clear?: () => void }).clear = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.beginPath();
@@ -390,9 +441,14 @@ export default function DeliveriesV3() {
     canvas.addEventListener("mousedown", start as EventListener);
     canvas.addEventListener("mousemove", draw as EventListener);
     window.addEventListener("mouseup", stop);
-    canvas.addEventListener("touchstart", start as EventListener, { passive: false });
-    canvas.addEventListener("touchmove", draw as EventListener, { passive: false });
+    canvas.addEventListener("touchstart", start as EventListener, {
+      passive: false,
+    });
+    canvas.addEventListener("touchmove", draw as EventListener, {
+      passive: false,
+    });
     window.addEventListener("touchend", stop);
+    window.addEventListener("resize", syncSize);
 
     return () => {
       canvas.removeEventListener("mousedown", start as EventListener);
@@ -401,6 +457,7 @@ export default function DeliveriesV3() {
       canvas.removeEventListener("touchstart", start as EventListener);
       canvas.removeEventListener("touchmove", draw as EventListener);
       window.removeEventListener("touchend", stop);
+      window.removeEventListener("resize", syncSize);
     };
   }, [signing]);
 
@@ -1568,124 +1625,156 @@ export default function DeliveriesV3() {
       </div>
 
       {signing && signType && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="sbx-card w-full max-w-3xl space-y-3 max-h-[90vh] overflow-y-auto shadow-sbx-lg">
-            <h3 className="text-lg font-semibold text-slate-900">
-              {signType === "ops" ? "OPS Signature" : "Client Signature"}
-            </h3>
-            <p className="text-sm text-gray-600">
-              {signing.invoice} - {signing.client}
-            </p>
+        <div
+          className="sbx-sign-modal-root"
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            signType === "ops" ? "OPS Signature" : "Client Signature"
+          }
+        >
+          <div className="sbx-sign-modal sbx-card shadow-sbx-lg">
+            <header className="sbx-sign-modal-header">
+              <h3 className="text-lg font-semibold text-slate-900">
+                {signType === "ops" ? "OPS Signature" : "Client Signature"}
+              </h3>
+              <p className="text-sm text-gray-600">
+                {signing.invoice} - {signing.client}
+              </p>
+            </header>
 
-            {signType === "ops" ? (
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  value={preparedBy}
-                  onChange={(e) => setPreparedBy(e.target.value)}
-                  placeholder="Prepared by"
-                  className="w-full border border-gray-300 rounded px-3 py-2"
-                />
-                <div>
-                  <label className="block text-sm text-gray-600 mb-1">Delivery date</label>
-                  <input
-                    type="date"
-                    value={opsDeliveryDate}
-                    onChange={(e) => setOpsDeliveryDate(e.target.value)}
-                    className="w-full border border-gray-300 rounded px-3 py-2"
-                  />
-                </div>
-              </div>
-            ) : (
-              <input
-                type="text"
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                placeholder="Client name"
-                className="w-full border border-gray-300 rounded px-3 py-2"
-              />
-            )}
-
-            {signType === "ops" &&
-              (() => {
-                const s = signing as DeliveryV3 & Record<string, unknown>;
-                const urlStr = resolveV3FileUrl(s);
-                return renderClientStylePreview(urlStr);
-              })()}
-
-            {signType === "client" &&
-              (() => {
-                const s = signing as DeliveryV3 & Record<string, unknown>;
-                const pdfUrl = resolveV3FileUrl(s);
-                const isAndroid = /Android/i.test(navigator.userAgent);
-                const googleViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
-                const safePdfUrl = isAndroid ? googleViewerUrl : pdfUrl;
-                return (
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "400px",
-                      border: "1px solid #ddd",
-                      borderRadius: "8px",
-                      overflow: "hidden",
-                    }}
-                  >
-                      {pdfUrl ? (
-                        <iframe
-                          src={safePdfUrl}
-                          width="100%"
-                          height="100%"
-                          style={{ border: "none" }}
+            <div ref={signModalScrollRef} className="sbx-sign-modal-body">
+              {/* Signature pad first on mobile (CSS order) so signing needs no scroll */}
+              <div
+                ref={signPadWrapRef}
+                tabIndex={-1}
+                className="sbx-sign-pad-section signature-area outline-none"
+                aria-label="Signature area"
+              >
+                <p className="sbx-sign-pad-label">Signature</p>
+                {signType === "client" && isLogidisRegion(signing) ? (
+                  <div className="space-y-1">
+                    <label className="block text-sm text-gray-600">
+                      Signed photo (Logidis)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        setLogidisPhoto(e.target.files?.[0] ?? null)
+                      }
+                      className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                    />
+                    {logidisPhoto && (
+                      <div className="mt-2 rounded border border-gray-200 overflow-hidden bg-gray-50">
+                        <img
+                          src={URL.createObjectURL(logidisPhoto)}
+                          alt="Preview"
+                          className="max-h-40 w-full object-contain"
                         />
-                      ) : (
-                        <div style={{ textAlign: "center", padding: "20px", color: "#999" }}>
-                          No document available
-                        </div>
-                      )}
+                      </div>
+                    )}
                   </div>
-                );
-              })()}
-
-            {signType === "client" && isLogidisRegion(signing) ? (
-              <div className="space-y-1">
-                <label className="block text-sm text-gray-600">Signed photo (Logidis)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setLogidisPhoto(e.target.files?.[0] ?? null)}
-                  className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
-                />
-                {logidisPhoto && (
-                  <div className="mt-2 rounded border border-gray-200 overflow-hidden bg-gray-50">
-                    <img
-                      src={URL.createObjectURL(logidisPhoto)}
-                      alt="Preview"
-                      className="max-h-40 w-full object-contain"
+                ) : (
+                  <div className="sbx-sign-pad border border-gray-300 rounded bg-white">
+                    <canvas
+                      ref={canvasRef}
+                      className="w-full h-full touch-none"
                     />
                   </div>
                 )}
               </div>
-            ) : (
-              <div className="border border-gray-300 rounded h-40 bg-white">
-                <canvas ref={canvasRef} className="w-full h-full touch-none" />
-              </div>
-            )}
 
-            <div className="flex gap-2 justify-end">
+              <div className="sbx-sign-fields">
+                {signType === "ops" ? (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={preparedBy}
+                      onChange={(e) => setPreparedBy(e.target.value)}
+                      placeholder="Prepared by"
+                      className="w-full border border-gray-300 rounded px-3 py-2"
+                    />
+                    <div>
+                      <label className="block text-sm text-gray-600 mb-1">
+                        Delivery date
+                      </label>
+                      <input
+                        type="date"
+                        value={opsDeliveryDate}
+                        onChange={(e) => setOpsDeliveryDate(e.target.value)}
+                        className="w-full border border-gray-300 rounded px-3 py-2"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <input
+                    type="text"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    placeholder="Client name"
+                    className="w-full border border-gray-300 rounded px-3 py-2"
+                  />
+                )}
+              </div>
+
+              <div className="sbx-sign-preview">
+                {signType === "ops" &&
+                  (() => {
+                    const s = signing as DeliveryV3 & Record<string, unknown>;
+                    const urlStr = resolveV3FileUrl(s);
+                    return renderClientStylePreview(urlStr);
+                  })()}
+
+                {signType === "client" &&
+                  (() => {
+                    const s = signing as DeliveryV3 & Record<string, unknown>;
+                    const pdfUrl = resolveV3FileUrl(s);
+                    const isAndroid = /Android/i.test(navigator.userAgent);
+                    const googleViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
+                    const safePdfUrl = isAndroid ? googleViewerUrl : pdfUrl;
+                    return (
+                      <div className="sbx-sign-pdf-frame">
+                        {pdfUrl ? (
+                          <iframe
+                            src={safePdfUrl}
+                            width="100%"
+                            height="100%"
+                            style={{ border: "none" }}
+                            title="Delivery document"
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              textAlign: "center",
+                              padding: "20px",
+                              color: "#999",
+                            }}
+                          >
+                            No document available
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+              </div>
+            </div>
+
+            <footer className="sbx-sign-modal-footer">
               {!(signType === "client" && isLogidisRegion(signing)) && (
                 <button
                   type="button"
-                  className="px-3 py-1 bg-gray-500 text-white rounded"
+                  className="px-3 py-2.5 bg-gray-500 text-white rounded min-h-12"
                   onClick={() => signatureRef.current?.clear?.()}
                 >
-                  Clear Signature
+                  Clear
                 </button>
               )}
               <button
                 type="button"
                 onClick={resetSignModal}
                 disabled={savingSign}
-                className="sbx-btn sbx-btn--secondary"
+                className="sbx-btn sbx-btn--secondary min-h-12"
               >
                 Cancel
               </button>
@@ -1693,11 +1782,11 @@ export default function DeliveriesV3() {
                 type="button"
                 onClick={() => void handleSaveSignature()}
                 disabled={savingSign}
-                className="sbx-btn sbx-btn--primary"
+                className="sbx-btn sbx-btn--primary min-h-12"
               >
                 {savingSign ? "Saving..." : "Save Signature"}
               </button>
-            </div>
+            </footer>
           </div>
         </div>
       )}

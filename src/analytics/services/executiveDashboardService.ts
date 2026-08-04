@@ -12,6 +12,7 @@ import type {
 } from "./query/queryTypes";
 import {
   buildDashboardCube,
+  calculateFromFacts,
   type ValidationSnapshot,
 } from "./query/calculationEngine";
 import { loadAnalyticsFacts } from "./query/queryExecutor";
@@ -61,6 +62,8 @@ export type ExecutiveFilterOptions = {
   brands: string[];
   collections: string[];
   customerTypes: string[];
+  salesChannels: string[];
+  rayons: string[];
 };
 
 const EXEC_METRICS: AnalyticsQuery["metrics"] = [
@@ -208,6 +211,8 @@ export function extractFilterOptions(
     brands: distinctSorted(facts, (r) => r.brand),
     collections: distinctSorted(facts, (r) => r.collection),
     customerTypes: distinctSorted(pool, (r) => r.customerType),
+    salesChannels: distinctSorted(pool, (r) => r.category),
+    rayons: distinctSorted(facts, (r) => r.productGroup),
   };
 }
 
@@ -218,8 +223,10 @@ function dimFilters(ui: ExecutiveDashboardFilters): AnalyticsFilter {
     collections: ui.collections,
     customers: ui.customers,
     customerTypes: ui.customerTypes,
+    salesChannels: ui.salesChannels,
     salespersons: ui.salespersons,
     products: ui.products,
+    productGroups: ui.productGroups,
     searchText: ui.searchText,
   };
 }
@@ -502,6 +509,9 @@ export type ExecutiveDashboardBundle = {
   byProduct: AnalyticsResult;
   byCollection: AnalyticsResult;
   byCustomerType: AnalyticsResult;
+  /** Sales Channel (row.category / canal) — Journal has no salesperson. */
+  bySalesChannel: AnalyticsResult;
+  /** @deprecated Prefer bySalesChannel. Kept briefly for compatibility. */
   bySalesperson: AnalyticsResult;
   /** Filtered sales/invoice lines behind every widget (for drill-down). */
   filteredTransactions: import("./query/queryTypes").AnalyticsFactRow[];
@@ -571,6 +581,25 @@ export async function loadExecutiveDashboard(
     ],
   });
 
+  // Sales Channel chart — project already-filtered cube rows by category.
+  // Uses calculateFromFacts (existing API); does not change KPI formulas.
+  const bySalesChannel = calculateFromFacts({
+    facts: cube.filteredTransactions,
+    metrics: [
+      "netRevenue",
+      "grossRevenue",
+      "margin",
+      "marginPercent",
+      "quantity",
+      "tickets",
+      "invoices",
+      "clients",
+      "averageTicket",
+    ],
+    groupBy: ["category"],
+    limit: 100,
+  });
+
   return {
     overview: cube.overview,
     byCustomer: cube.byCustomer,
@@ -578,7 +607,8 @@ export async function loadExecutiveDashboard(
     byProduct: cube.byProduct,
     byCollection: cube.byCollection,
     byCustomerType: cube.byCustomerType,
-    bySalesperson: cube.bySalesperson,
+    bySalesChannel,
+    bySalesperson: bySalesChannel,
     filteredTransactions: cube.filteredTransactions,
     usingDemoData,
     filterOptions,

@@ -1,10 +1,13 @@
 /**
  * Executive charts — reusable AnalyticsChartPanel (metric / drill / export).
  * Does not recalculate KPIs; consumes AnalyticsResult from the cube.
+ * Sales Channel replaces Salesperson (Journal has no salesperson).
  */
 
 import type { AnalyticsFactRow, AnalyticsResult } from "../../services/query/queryTypes";
-import AnalyticsChartPanel from "./AnalyticsChartPanel";
+import AnalyticsChartPanel, {
+  type ChartExportContext,
+} from "./AnalyticsChartPanel";
 
 type Props = {
   overview: AnalyticsResult;
@@ -13,9 +16,10 @@ type Props = {
   byProduct: AnalyticsResult;
   byCollection: AnalyticsResult;
   byCustomerType: AnalyticsResult;
-  bySalesperson: AnalyticsResult;
+  bySalesChannel: AnalyticsResult;
   filteredTransactions: AnalyticsFactRow[];
   comparisonLabel?: string | null;
+  exportContext?: ChartExportContext | null;
 };
 
 export default function ExecutiveCharts({
@@ -25,11 +29,15 @@ export default function ExecutiveCharts({
   byProduct,
   byCollection,
   byCustomerType,
-  bySalesperson,
+  bySalesChannel,
   filteredTransactions,
   comparisonLabel,
+  exportContext,
 }: Props) {
   const facts = filteredTransactions;
+  const ctx = exportContext ?? {
+    comparisonLabel,
+  };
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -48,6 +56,7 @@ export default function ExecutiveCharts({
         defaultMetric="netRevenue"
         chartKind="bar"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
       <AnalyticsChartPanel
         title="Top Customers"
@@ -57,6 +66,7 @@ export default function ExecutiveCharts({
         defaultMetric="netRevenue"
         chartKind="bar"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
       <AnalyticsChartPanel
         title="Top Suppliers"
@@ -66,6 +76,7 @@ export default function ExecutiveCharts({
         defaultMetric="netRevenue"
         chartKind="bar"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
       <AnalyticsChartPanel
         title="Top Products"
@@ -75,6 +86,7 @@ export default function ExecutiveCharts({
         defaultMetric="netRevenue"
         chartKind="bar"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
       <AnalyticsChartPanel
         title="Collections"
@@ -84,6 +96,7 @@ export default function ExecutiveCharts({
         defaultMetric="netRevenue"
         chartKind="pie"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
       <AnalyticsChartPanel
         title="Customer Types"
@@ -93,15 +106,17 @@ export default function ExecutiveCharts({
         defaultMetric="netRevenue"
         chartKind="pie"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
       <AnalyticsChartPanel
-        title="Salespersons"
-        result={bySalesperson}
-        groupBy="salesperson"
+        title="Sales Channel"
+        result={bySalesChannel}
+        groupBy="category"
         facts={facts}
         defaultMetric="netRevenue"
-        chartKind="line"
+        chartKind="bar"
         comparisonLabel={comparisonLabel}
+        exportContext={ctx}
       />
     </div>
   );
