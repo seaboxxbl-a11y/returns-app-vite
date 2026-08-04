@@ -337,7 +337,7 @@ export default function DeliveriesV3() {
     return () => unsub();
   }, []);
 
-  /** UI-only: lock background scroll + bring signature pad into view on open. */
+  /** UI-only: lock background scroll and open the signature screen at the top. */
   useEffect(() => {
     if (!signing || !signType) return;
 
@@ -346,23 +346,19 @@ export default function DeliveriesV3() {
     document.body.style.overflow = "hidden";
     document.body.style.touchAction = "none";
 
-    window.scrollTo(0, 0);
-    signModalScrollRef.current?.scrollTo(0, 0);
-
-    const focusPad = () => {
+    const scrollTop = () => {
       window.scrollTo(0, 0);
       signModalScrollRef.current?.scrollTo(0, 0);
-      const pad = signPadWrapRef.current;
-      if (!pad) return;
-      pad.focus({ preventScroll: true });
-      pad.scrollIntoView({ block: "start", inline: "nearest", behavior: "auto" });
+      // Focus pad for a11y without jumping past the PDF preview.
+      signPadWrapRef.current?.focus({ preventScroll: true });
     };
 
+    scrollTop();
     const raf1 = requestAnimationFrame(() => {
-      focusPad();
-      requestAnimationFrame(focusPad);
+      scrollTop();
+      requestAnimationFrame(scrollTop);
     });
-    const t = window.setTimeout(focusPad, 50);
+    const t = window.setTimeout(scrollTop, 50);
 
     return () => {
       cancelAnimationFrame(raf1);
@@ -381,8 +377,10 @@ export default function DeliveriesV3() {
 
     const syncSize = () => {
       const rect = canvas.getBoundingClientRect();
-      const w = Math.max(1, Math.round(rect.width));
-      const h = Math.max(1, Math.round(rect.height));
+      // Never bake a collapsed layout into the bitmap buffer.
+      if (rect.width < 8 || rect.height < 8) return;
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
       if (canvas.width === w && canvas.height === h) return;
       canvas.width = w;
       canvas.height = h;
@@ -395,6 +393,7 @@ export default function DeliveriesV3() {
 
     syncSize();
     requestAnimationFrame(syncSize);
+    const t = window.setTimeout(syncSize, 100);
 
     (canvas as HTMLCanvasElement & { clear?: () => void }).clear = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -450,7 +449,16 @@ export default function DeliveriesV3() {
     window.addEventListener("touchend", stop);
     window.addEventListener("resize", syncSize);
 
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => syncSize())
+        : null;
+    const padEl = signPadWrapRef.current;
+    if (ro && padEl) ro.observe(padEl);
+
     return () => {
+      window.clearTimeout(t);
+      ro?.disconnect();
       canvas.removeEventListener("mousedown", start as EventListener);
       canvas.removeEventListener("mousemove", draw as EventListener);
       window.removeEventListener("mouseup", stop);
@@ -1644,47 +1652,6 @@ export default function DeliveriesV3() {
             </header>
 
             <div ref={signModalScrollRef} className="sbx-sign-modal-body">
-              {/* Signature pad first on mobile (CSS order) so signing needs no scroll */}
-              <div
-                ref={signPadWrapRef}
-                tabIndex={-1}
-                className="sbx-sign-pad-section signature-area outline-none"
-                aria-label="Signature area"
-              >
-                <p className="sbx-sign-pad-label">Signature</p>
-                {signType === "client" && isLogidisRegion(signing) ? (
-                  <div className="space-y-1">
-                    <label className="block text-sm text-gray-600">
-                      Signed photo (Logidis)
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        setLogidisPhoto(e.target.files?.[0] ?? null)
-                      }
-                      className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
-                    />
-                    {logidisPhoto && (
-                      <div className="mt-2 rounded border border-gray-200 overflow-hidden bg-gray-50">
-                        <img
-                          src={URL.createObjectURL(logidisPhoto)}
-                          alt="Preview"
-                          className="max-h-40 w-full object-contain"
-                        />
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="sbx-sign-pad border border-gray-300 rounded bg-white">
-                    <canvas
-                      ref={canvasRef}
-                      className="w-full h-full touch-none"
-                    />
-                  </div>
-                )}
-              </div>
-
               <div className="sbx-sign-fields">
                 {signType === "ops" ? (
                   <div className="space-y-2">
@@ -1757,6 +1724,46 @@ export default function DeliveriesV3() {
                       </div>
                     );
                   })()}
+              </div>
+
+              <div
+                ref={signPadWrapRef}
+                tabIndex={-1}
+                className="sbx-sign-pad-section signature-area outline-none"
+                aria-label="Signature area"
+              >
+                <p className="sbx-sign-pad-label">Signature</p>
+                {signType === "client" && isLogidisRegion(signing) ? (
+                  <div className="space-y-1">
+                    <label className="block text-sm text-gray-600">
+                      Signed photo (Logidis)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        setLogidisPhoto(e.target.files?.[0] ?? null)
+                      }
+                      className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                    />
+                    {logidisPhoto && (
+                      <div className="mt-2 rounded border border-gray-200 overflow-hidden bg-gray-50">
+                        <img
+                          src={URL.createObjectURL(logidisPhoto)}
+                          alt="Preview"
+                          className="max-h-40 w-full object-contain"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="sbx-sign-pad border border-gray-300 rounded bg-white">
+                    <canvas
+                      ref={canvasRef}
+                      className="sbx-sign-canvas touch-none"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
