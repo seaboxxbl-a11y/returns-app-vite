@@ -1,12 +1,17 @@
-import { Link } from "react-router-dom";
 import type { CustomerDeclineRow } from "../../services/executive/executiveSalesIntelligenceTypes";
+import type { ExecutiveDashboardFilters } from "../../services/executiveDashboardService";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
+import { useAnalyticsDrilldownOptional } from "../../context/AnalyticsDrilldownContext";
 
 export default function ExecutiveDeclinesList({
   rows,
+  filters,
 }: {
   rows: CustomerDeclineRow[];
+  filters?: ExecutiveDashboardFilters;
 }) {
+  const drilldown = useAnalyticsDrilldownOptional();
+
   if (!rows.length) {
     return <p className="text-sm text-slate-400">No significant declines.</p>;
   }
@@ -14,10 +19,31 @@ export default function ExecutiveDeclinesList({
   return (
     <div className="space-y-2">
       {rows.map((row) => (
-        <Link
+        <button
           key={row.key}
-          to={`/analytics/customers/${encodeURIComponent(row.key)}?name=${encodeURIComponent(row.customer)}`}
-          className="ax-esi-list-row ax-esi-decline"
+          type="button"
+          className="ax-esi-list-row-btn ax-esi-decline"
+          aria-label={`View ${row.customer} details`}
+          onClick={() =>
+            drilldown?.openDrilldown({
+              kind: "customer",
+              title: row.customer,
+              key: row.key,
+              label: row.customer,
+              filters,
+              summaryLines: [
+                { label: "Decline", value: `▼ ${row.lostPercent.toFixed(1)}%` },
+                {
+                  label: "Revenue lost",
+                  value: formatAnalyticsValue(row.revenueDecrease, "currency"),
+                },
+                {
+                  label: "Last purchase",
+                  value: row.lastPurchase?.slice(0, 10) ?? "—",
+                },
+              ],
+            })
+          }
         >
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-orange-100">
@@ -35,7 +61,7 @@ export default function ExecutiveDeclinesList({
               −{formatAnalyticsValue(row.revenueDecrease, "currency")}
             </span>
           </span>
-        </Link>
+        </button>
       ))}
     </div>
   );

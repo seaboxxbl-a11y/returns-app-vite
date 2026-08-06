@@ -1,6 +1,6 @@
-import { useNavigate } from "react-router-dom";
 import type { ProductMovementCard } from "../../services/executive/executiveSalesIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
+import { useAnalyticsDrilldownOptional } from "../../context/AnalyticsDrilldownContext";
 
 const KIND_LABEL: Record<ProductMovementCard["kind"], string> = {
   growing: "Growing",
@@ -14,7 +14,7 @@ export default function ExecutiveProductMovement({
 }: {
   cards: ProductMovementCard[];
 }) {
-  const nav = useNavigate();
+  const drilldown = useAnalyticsDrilldownOptional();
 
   if (!cards.length) {
     return <p className="text-sm text-slate-400">No product movement detected.</p>;
@@ -27,8 +27,22 @@ export default function ExecutiveProductMovement({
           key={card.id}
           type="button"
           className="ax-esi-product-card"
+          aria-label={`View product ${card.product}`}
           onClick={() =>
-            nav(`/analytics/products?highlight=${encodeURIComponent(card.product)}`)
+            drilldown?.openDrilldown({
+              kind: "product",
+              title: card.product,
+              key: card.id,
+              label: card.product,
+              summaryLines: [
+                { label: "Movement", value: KIND_LABEL[card.kind] },
+                { label: "Detail", value: card.detail },
+                {
+                  label: "Value",
+                  value: formatAnalyticsValue(Math.abs(card.value), "currency"),
+                },
+              ],
+            })
           }
         >
           <p className="text-[10px] font-semibold uppercase text-cyan-300/80">

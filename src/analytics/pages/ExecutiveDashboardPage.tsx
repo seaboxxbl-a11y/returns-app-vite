@@ -1,14 +1,15 @@
 /**
  * Seaboxx Analytics — Executive Dashboard V1 (Sprint A6) + Mobile V2.
  * Single calculation engine via useExecutiveDashboard.
- * Mobile (<768px) uses UI-only Mobile V2 shell; desktop layout unchanged.
+ * Phase 1: full-screen workspace + filter drawer (UI only).
  */
 
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../components/executive/executive.css";
-import AnalyticsNav from "../components/AnalyticsNav";
 import AnalyticsHowToUse from "../components/AnalyticsHowToUse";
+import AnalyticsWorkspaceLayout, {
+  AnalyticsSection,
+} from "../components/AnalyticsWorkspaceLayout";
 import ExecutiveCharts from "../components/executive/ExecutiveCharts";
 import ExecutiveEmpty from "../components/executive/ExecutiveEmpty";
 import ExecutiveError from "../components/executive/ExecutiveError";
@@ -21,6 +22,7 @@ import ExecutiveValidationPanel from "../components/executive/ExecutiveValidatio
 import ExecutiveMobileV2 from "../components/executive/mobile/ExecutiveMobileV2";
 import { useExecutiveDashboard } from "../hooks/useExecutiveDashboard";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { analyticsLabels } from "../labels/analyticsLabels";
 import { exportAnalyticsResult } from "../services/analyticsExportService";
 import { clearFactsCache } from "../services/query/queryExecutor";
 import type { ExecutiveDashboardFilters } from "../services/executiveDashboardService";
@@ -45,6 +47,7 @@ export default function ExecutiveDashboardPage() {
   const dash = useExecutiveDashboard();
   const isMobile = useIsMobile();
   const [exportBusy, setExportBusy] = useState(false);
+  const labels = analyticsLabels.pages.executive;
 
   const exportContext = useMemo(
     () => ({
@@ -89,107 +92,108 @@ export default function ExecutiveDashboardPage() {
     dash.reload();
   };
 
-  return (
-    <div className={`ax-exec${isMobile ? " ax-exec--mobile-v2" : ""}`}>
-      <div className="ax-exec-inner">
-        <header className="flex flex-col gap-3">
-          <AnalyticsNav />
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.2em] text-cyan-400/80">
-                Seaboxx Analytics
-              </p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-50">
-                Executive Dashboard
-              </h1>
-              <p className="mt-1 text-sm text-slate-400">
-                Powered by the Universal Analytics Query Engine — credit notes
-                signed automatically.
-              </p>
-              {dash.data && !dash.data.usingDemoData && (
-                <p className="mt-1 text-xs text-slate-500">
-                  Live facts: {dash.data.factCount.toLocaleString()} · Sales
-                  rows: {dash.data.salesFactCount.toLocaleString()}
-                  {dash.data.overview.summary.filteredRowCount != null && (
-                    <>
-                      {" "}
-                      · In view:{" "}
-                      {dash.data.overview.summary.filteredRowCount.toLocaleString()}
-                    </>
-                  )}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <AnalyticsHowToUse surface="executive" />
-              <ExecutiveToolbar
-                usingDemoData={dash.data?.usingDemoData}
-                onRefresh={onRefresh}
-                onExport={(f) => void onExport(f)}
-                exportBusy={exportBusy}
-                hideExports={isMobile}
-              />
-            </div>
-          </div>
-        </header>
-
-        {dash.loading && !isMobile && <ExecutiveLoading />}
-
-        {!dash.loading && dash.error && !isMobile && (
-          <ExecutiveError message={dash.error} onRetry={onRefresh} />
-        )}
-
-        {isMobile ? (
-          <ExecutiveMobileV2
-            draft={dash.draft}
-            onChange={dash.setDraft}
-            onApply={dash.applyFilters}
-            onClear={dash.clearFilters}
-            data={dash.data}
-            filterOptions={dash.data?.filterOptions}
-            exportContext={exportContext}
-            onExport={(f) => void onExport(f)}
-            exportBusy={exportBusy}
-            showContent={!dash.loading && !dash.error && Boolean(dash.data)}
-            loadingSlot={dash.loading ? <ExecutiveLoading /> : null}
-            errorSlot={
-              !dash.loading && dash.error ? (
-                <ExecutiveError message={dash.error} onRetry={onRefresh} />
-              ) : null
-            }
-            emptySlot={
-              <ExecutiveEmpty
-                onImport={() => nav("/analytics/import-centre")}
-              />
-            }
-          />
-        ) : (
+  const meta =
+    dash.data && !dash.data.usingDemoData ? (
+      <p>
+        Live facts: {dash.data.factCount.toLocaleString()} · Sales rows:{" "}
+        {dash.data.salesFactCount.toLocaleString()}
+        {dash.data.overview.summary.filteredRowCount != null && (
           <>
-            <ExecutiveFilterBar
-              draft={dash.draft}
-              onChange={dash.setDraft}
-              onApply={dash.applyFilters}
-              onClear={dash.clearFilters}
-              options={dash.data?.filterOptions}
-            />
+            {" "}
+            · In view:{" "}
+            {dash.data.overview.summary.filteredRowCount.toLocaleString()}
+          </>
+        )}
+      </p>
+    ) : null;
 
-            {!dash.loading && !dash.error && dash.data && (
-              <div className="ax-exec-fade space-y-5">
-                {!dash.data.overview.kpis.length ? (
-                  <ExecutiveEmpty
-                    onImport={() => nav("/analytics/import-centre")}
-                  />
-                ) : (
-                  <>
-                    {dash.data.validation && (
-                      <ExecutiveValidationPanel
-                        validation={dash.data.validation}
-                      />
-                    )}
+  const toolbar = (
+    <>
+      {!isMobile && (
+        <ExecutiveFilterBar
+          draft={dash.draft}
+          applied={dash.applied}
+          onChange={dash.setDraft}
+          onApply={(next) => {
+            if (next) {
+              dash.setDraft(next);
+              dash.setApplied(next);
+            } else {
+              dash.applyFilters();
+            }
+          }}
+          onClear={dash.clearFilters}
+          options={dash.data?.filterOptions}
+        />
+      )}
+      <AnalyticsHowToUse surface="executive" />
+      <ExecutiveToolbar
+        usingDemoData={dash.data?.usingDemoData}
+        onRefresh={onRefresh}
+        onExport={(f) => void onExport(f)}
+        exportBusy={exportBusy}
+        hideExports={isMobile}
+      />
+    </>
+  );
+
+  return (
+    <AnalyticsWorkspaceLayout
+      title={labels.title}
+      subtitle={labels.subtitle}
+      meta={meta}
+      toolbar={toolbar}
+      className={isMobile ? "ax-exec--mobile-v2" : ""}
+    >
+      {dash.loading && !isMobile && <ExecutiveLoading />}
+
+      {!dash.loading && dash.error && !isMobile && (
+        <ExecutiveError message={dash.error} onRetry={onRefresh} />
+      )}
+
+      {isMobile ? (
+        <ExecutiveMobileV2
+          draft={dash.draft}
+          onChange={dash.setDraft}
+          onApply={dash.applyFilters}
+          onClear={dash.clearFilters}
+          data={dash.data}
+          filterOptions={dash.data?.filterOptions}
+          exportContext={exportContext}
+          onExport={(f) => void onExport(f)}
+          exportBusy={exportBusy}
+          showContent={!dash.loading && !dash.error && Boolean(dash.data)}
+          loadingSlot={dash.loading ? <ExecutiveLoading /> : null}
+          errorSlot={
+            !dash.loading && dash.error ? (
+              <ExecutiveError message={dash.error} onRetry={onRefresh} />
+            ) : null
+          }
+          emptySlot={
+            <ExecutiveEmpty onImport={() => nav("/analytics/import-centre")} />
+          }
+        />
+      ) : (
+        <>
+          {!dash.loading && !dash.error && dash.data && (
+            <div className="ax-exec-fade space-y-4">
+              {!dash.data.overview.kpis.length ? (
+                <ExecutiveEmpty
+                  onImport={() => nav("/analytics/import-centre")}
+                />
+              ) : (
+                <>
+                  {dash.data.validation && (
+                    <ExecutiveValidationPanel validation={dash.data.validation} />
+                  )}
+                  <AnalyticsSection title={analyticsLabels.sections.kpis}>
                     <ExecutiveKPICards
                       kpis={dash.data.overview.kpis}
                       comparisonLabel={dash.data.comparisonLabel}
+                      filters={dash.applied}
                     />
+                  </AnalyticsSection>
+                  <AnalyticsSection title={analyticsLabels.sections.charts}>
                     <ExecutiveCharts
                       overview={dash.data.overview}
                       byCustomer={dash.data.byCustomer}
@@ -204,17 +208,19 @@ export default function ExecutiveDashboardPage() {
                       comparisonLabel={dash.data.comparisonLabel}
                       exportContext={exportContext}
                     />
+                  </AnalyticsSection>
+                  <AnalyticsSection title={analyticsLabels.sections.tables}>
                     <ExecutiveSummaryTable
                       result={dash.data.overview}
                       onExport={(format) => void onExport(format)}
                     />
-                  </>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+                  </AnalyticsSection>
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </AnalyticsWorkspaceLayout>
   );
 }

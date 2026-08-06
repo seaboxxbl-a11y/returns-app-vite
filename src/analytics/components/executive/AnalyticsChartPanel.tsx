@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
+  Brush,
   CartesianGrid,
   Cell,
   Legend,
@@ -42,7 +43,7 @@ import {
   formatAnalyticsValue,
   type AnalyticsFormatKind,
 } from "../../utils/formatAnalytics";
-import ChartDrilldownModal from "./ChartDrilldownModal";
+import { useAnalyticsDrilldownOptional } from "../../context/AnalyticsDrilldownContext";
 
 const COLORS = [
   "#22d3ee",
@@ -138,10 +139,11 @@ export default function AnalyticsChartPanel({
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
-  const [drill, setDrill] = useState<{
-    key: string;
-    label: string;
-  } | null>(null);
+  const [showLegend, setShowLegend] = useState(true);
+  const [zoomRange, setZoomRange] = useState<{ start: number; end: number } | null>(
+    null
+  );
+  const drilldown = useAnalyticsDrilldownOptional();
   const chartRef = useRef<HTMLDivElement>(null);
 
   const def = chartMetricDef(metric) ?? CHART_METRICS[0];
@@ -177,21 +179,43 @@ export default function AnalyticsChartPanel({
   const dual =
     Boolean(comparisonLabel) || chartRows.some((r) => r.hasPrev && r.valuePrev);
 
+  const visibleRows = useMemo(() => {
+    if (!zoomRange || chartKind === "pie") return chartRows;
+    return chartRows.slice(zoomRange.start, zoomRange.end + 1);
+  }, [chartRows, zoomRange, chartKind]);
+
   const height = expanded ? Math.max(480, chartHeight) : chartHeight;
 
   const onSliceClick = (name: string) => {
     const row = chartRows.find((r) => r.name === name);
     if (!row) return;
-    setDrill({ key: row.key, label: row.name });
+    if (drilldown) {
+      drilldown.openDrilldown({
+        kind: "chart",
+        title: `${title} → ${row.name}`,
+        key: row.key,
+        label: row.name,
+        chartFacts: facts.filter((f) => {
+          const g = groupKeyForRow(f, groupBy);
+          return g.key === row.key || g.label === row.name;
+        }),
+        metricLabel: def.label,
+        summaryLines: [
+          { label: def.label, value: formatAnalyticsValue(row.value, formatKind) },
+          ...(row.hasPrev
+            ? [
+                {
+                  label: "Previous",
+                  value: formatAnalyticsValue(row.valuePrev, formatKind),
+                },
+              ]
+            : []),
+        ],
+      });
+    }
   };
 
-  const drillFacts = useMemo(() => {
-    if (!drill) return [];
-    return facts.filter((f) => {
-      const g = groupKeyForRow(f, groupBy);
-      return g.key === drill.key || g.label === drill.label;
-    });
-  }, [drill, facts, groupBy]);
+  const resetZoom = () => setZoomRange(null);
 
   const exportCsv = () => {
     downloadText(
@@ -252,7 +276,7 @@ export default function AnalyticsChartPanel({
 
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <div className="mr-auto min-w-0">
-          <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+          <h3 className="ax-chart-panel-title">{title}</h3>
           <p className="truncate text-[10px] text-slate-500">{reportTitle}</p>
         </div>
         <select
@@ -288,6 +312,24 @@ export default function AnalyticsChartPanel({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <button
+          type="button"
+          className="ax-chart-toolbar-btn"
+          onClick={() => setShowLegend((x) => !x)}
+          aria-pressed={showLegend}
+        >
+          Legend
+        </button>
+        {chartKind !== "pie" && chartRows.length > 4 && (
+          <button
+            type="button"
+            className="ax-chart-toolbar-btn"
+            disabled={!zoomRange}
+            onClick={resetZoom}
+          >
+            Reset zoom
+          </button>
+        )}
         <button
           type="button"
           className="rounded border border-slate-600 px-2 py-1 text-xs text-slate-300"
@@ -335,7 +377,7 @@ export default function AnalyticsChartPanel({
         ) : (
           <ResponsiveContainer width="100%" height={height}>
             {chartKind === "line" ? (
-              <LineChart data={chartRows}>
+              <LineChart data={visibleRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 11 }} />
                 <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
@@ -345,7 +387,7 @@ export default function AnalyticsChartPanel({
                     formatAnalyticsValue(Number(v ?? 0), formatKind)
                   }
                 />
-                <Legend />
+                {showLegend && <Legend />}
                 <Line
                   type="monotone"
                   dataKey="value"
@@ -353,6 +395,8 @@ export default function AnalyticsChartPanel({
                   stroke="#22d3ee"
                   strokeWidth={2}
                   dot={{ r: 3 }}
+                  isAnimationActive
+                  animationDuration={600}
                   activeDot={{
                     r: 5,
                     onClick: (
@@ -368,6 +412,20 @@ export default function AnalyticsChartPanel({
                     name="Period B"
                     stroke="#64748b"
                     strokeWidth={2}
+                    isAnimationActive
+                  />
+                )}
+                {chartRows.length > 8 && (
+                  <Brush
+                    dataKey="name"
+                    height={24}
+                    stroke="#334155"
+                    fill="#0f172a"
+                    onChange={(r) => {
+                      if (r.startIndex != null && r.endIndex != null) {
+                        setZoomRange({ start: r.startIndex, end: r.endIndex });
+                      }
+                    }}
                   />
                 )}
               </LineChart>
@@ -380,22 +438,23 @@ export default function AnalyticsChartPanel({
                   }
                 />
                 <Pie
-                  data={chartRows}
+                  data={visibleRows}
                   dataKey="value"
                   nameKey="name"
                   cx="50%"
                   cy="50%"
                   outerRadius={expanded ? 160 : 90}
+                  isAnimationActive
                   onClick={(d) => onSliceClick(String(d.name ?? ""))}
                 >
-                  {chartRows.map((_, i) => (
+                  {visibleRows.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
-                <Legend />
+                {showLegend && <Legend />}
               </PieChart>
             ) : (
-              <BarChart data={chartRows}>
+              <BarChart data={visibleRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 11 }} />
                 <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
@@ -405,18 +464,20 @@ export default function AnalyticsChartPanel({
                     formatAnalyticsValue(Number(v ?? 0), formatKind)
                   }
                 />
-                <Legend />
+                {showLegend && <Legend />}
                 <Bar
                   dataKey="value"
                   name={def.label}
                   fill="#22d3ee"
                   radius={[4, 4, 0, 0]}
                   cursor="pointer"
+                  isAnimationActive
+                  animationDuration={600}
                   onClick={(d) =>
                     onSliceClick(String((d as { name?: string }).name ?? ""))
                   }
                 >
-                  {chartRows.map((_, i) => (
+                  {visibleRows.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Bar>
@@ -426,6 +487,20 @@ export default function AnalyticsChartPanel({
                     name="Period B"
                     fill="#64748b"
                     radius={[4, 4, 0, 0]}
+                    isAnimationActive
+                  />
+                )}
+                {chartRows.length > 8 && (
+                  <Brush
+                    dataKey="name"
+                    height={24}
+                    stroke="#334155"
+                    fill="#0f172a"
+                    onChange={(r) => {
+                      if (r.startIndex != null && r.endIndex != null) {
+                        setZoomRange({ start: r.startIndex, end: r.endIndex });
+                      }
+                    }}
                   />
                 )}
               </BarChart>
@@ -433,15 +508,6 @@ export default function AnalyticsChartPanel({
           </ResponsiveContainer>
         )}
       </div>
-
-      {drill && (
-        <ChartDrilldownModal
-          title={`${title} → ${drill.label}`}
-          metricLabel={def.label}
-          rows={drillFacts}
-          onClose={() => setDrill(null)}
-        />
-      )}
     </article>
   );
 }

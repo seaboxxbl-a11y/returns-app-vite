@@ -135,8 +135,9 @@ export default function CustomerComparisonPage() {
     <>
       <ExecutiveFilterBar
         draft={draftFilters}
+        applied={appliedFilters}
         onChange={setDraftFilters}
-        onApply={() => setAppliedFilters({ ...draftFilters })}
+        onApply={(next) => setAppliedFilters(next ?? { ...draftFilters })}
         onClear={() => {
           setDraftFilters(DEFAULT_FILTERS);
           setAppliedFilters(DEFAULT_FILTERS);

@@ -1,5 +1,8 @@
 import type { ExecutiveScoreboardKpi, TrendTone } from "../../services/executive/executiveSalesIntelligenceTypes";
+import type { ExecutiveDashboardFilters } from "../../services/executiveDashboardService";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
+import { useAnalyticsDrilldownOptional } from "../../context/AnalyticsDrilldownContext";
+import AnalyticsRichTooltip from "../interactive/AnalyticsRichTooltip";
 
 function formatKpi(kpi: ExecutiveScoreboardKpi): string {
   return formatAnalyticsValue(kpi.value, kpi.format);
@@ -7,6 +10,15 @@ function formatKpi(kpi: ExecutiveScoreboardKpi): string {
 
 function trendClass(tone: TrendTone): string {
   return `ax-esi-trend--${tone}`;
+}
+
+function kpiFormat(
+  kpi: ExecutiveScoreboardKpi
+): "currency" | "percent" | "integer" | "number" {
+  if (kpi.format === "percent") return "percent";
+  if (kpi.format === "integer") return "integer";
+  if (kpi.format === "currency") return "currency";
+  return "number";
 }
 
 function Sparkline({ points, tone }: { points: number[]; tone: TrendTone }) {
@@ -29,17 +41,23 @@ function Sparkline({ points, tone }: { points: number[]; tone: TrendTone }) {
 
 export default function ExecutiveScoreboard({
   kpis,
+  filters,
 }: {
   kpis: ExecutiveScoreboardKpi[];
+  filters?: ExecutiveDashboardFilters;
 }) {
+  const drilldown = useAnalyticsDrilldownOptional();
+
   return (
     <div className="ax-esi-scoreboard">
       {kpis.map((kpi) => {
         const g = kpi.growthPercent;
         const up = kpi.tone === "up";
         const down = kpi.tone === "down";
-        return (
-          <article key={kpi.id} className="ax-exec-card ax-esi-kpi">
+        const fmt = kpiFormat(kpi);
+
+        const inner = (
+          <>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
               {kpi.label}
             </p>
@@ -57,6 +75,63 @@ export default function ExecutiveScoreboard({
               </span>
               <Sparkline points={kpi.sparkline} tone={kpi.tone} />
             </div>
+          </>
+        );
+
+        return (
+          <article
+            key={kpi.id}
+            className={`ax-exec-card ax-esi-kpi${drilldown ? " ax-kpi-drill" : ""}`}
+          >
+            <AnalyticsRichTooltip
+              label={kpi.label}
+              value={kpi.value}
+              format={fmt}
+              previousValue={kpi.previousValue}
+              growthPercent={kpi.growthPercent}
+              trendLabel="vs previous period"
+              className="block w-full"
+            >
+              {drilldown ? (
+                <button
+                  type="button"
+                  className="ax-kpi-clickable"
+                  aria-label={`View details for ${kpi.label}`}
+                  onClick={() =>
+                    drilldown.openDrilldown({
+                      kind: "kpi",
+                      title: kpi.label,
+                      kpi: {
+                        id: kpi.id as never,
+                        label: kpi.label,
+                        value: kpi.value,
+                        format: kpi.format,
+                        previousValue: kpi.previousValue,
+                        growthPercent: kpi.growthPercent,
+                      },
+                      filters,
+                      summaryLines: [
+                        { label: "Current", value: formatKpi(kpi) },
+                        {
+                          label: "Previous",
+                          value: formatAnalyticsValue(
+                            kpi.previousValue,
+                            kpi.format
+                          ),
+                        },
+                        ...(g != null
+                          ? [{ label: "Change", value: `${g.toFixed(1)}%` }]
+                          : []),
+                      ],
+                    })
+                  }
+                >
+                  {inner}
+                </button>
+              ) : (
+                inner
+              )}
+            </AnalyticsRichTooltip>
           </article>
         );
       })}

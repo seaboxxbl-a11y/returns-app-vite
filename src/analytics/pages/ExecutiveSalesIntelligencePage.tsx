@@ -60,8 +60,9 @@ export default function ExecutiveSalesIntelligencePage() {
     <>
       <ExecutiveFilterBar
         draft={draft}
+        applied={applied}
         onChange={setDraft}
-        onApply={() => setApplied({ ...draft })}
+        onApply={(next) => setApplied(next ?? { ...draft })}
         onClear={() => {
           setDraft(DEFAULT);
           setApplied(DEFAULT);
@@ -97,16 +98,16 @@ export default function ExecutiveSalesIntelligencePage() {
           )}
 
           <AnalyticsSection title={sections.scoreboard}>
-            <ExecutiveScoreboard kpis={data.scoreboard} />
+            <ExecutiveScoreboard kpis={data.scoreboard} filters={applied} />
           </AnalyticsSection>
 
           <div className="ax-esi-grid">
-            <AnalyticsSection title={sections.growers}>
-              <ExecutiveGrowersList rows={data.growers} />
+            <AnalyticsSection title={sections.growers} viewTag="sales-detail">
+              <ExecutiveGrowersList rows={data.growers} filters={applied} />
             </AnalyticsSection>
 
-            <AnalyticsSection title={sections.declines}>
-              <ExecutiveDeclinesList rows={data.declines} />
+            <AnalyticsSection title={sections.declines} viewTag="sales-detail">
+              <ExecutiveDeclinesList rows={data.declines} filters={applied} />
             </AnalyticsSection>
 
             <AnalyticsSection title={sections.productMovement} className="ax-esi-span-2">

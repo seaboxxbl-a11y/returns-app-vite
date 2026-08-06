@@ -67,6 +67,7 @@ export function useExecutiveDashboard() {
     draft,
     setDraft,
     applied,
+    setApplied,
     data,
     loading,
     error,

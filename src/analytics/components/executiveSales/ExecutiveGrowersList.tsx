@@ -1,12 +1,17 @@
-import { Link } from "react-router-dom";
 import type { CustomerGrowthRow } from "../../services/executive/executiveSalesIntelligenceTypes";
+import type { ExecutiveDashboardFilters } from "../../services/executiveDashboardService";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
+import { useAnalyticsDrilldownOptional } from "../../context/AnalyticsDrilldownContext";
 
 export default function ExecutiveGrowersList({
   rows,
+  filters,
 }: {
   rows: CustomerGrowthRow[];
+  filters?: ExecutiveDashboardFilters;
 }) {
+  const drilldown = useAnalyticsDrilldownOptional();
+
   if (!rows.length) {
     return <p className="text-sm text-slate-400">No growth leaders this month.</p>;
   }
@@ -14,10 +19,31 @@ export default function ExecutiveGrowersList({
   return (
     <div className="space-y-2">
       {rows.map((row) => (
-        <Link
+        <button
           key={row.key}
-          to={`/analytics/customers/${encodeURIComponent(row.key)}?name=${encodeURIComponent(row.customer)}`}
-          className="ax-esi-list-row"
+          type="button"
+          className="ax-esi-list-row-btn"
+          aria-label={`View ${row.customer} details`}
+          onClick={() =>
+            drilldown?.openDrilldown({
+              kind: "customer",
+              title: row.customer,
+              key: row.key,
+              label: row.customer,
+              filters,
+              summaryLines: [
+                { label: "Growth", value: `▲ ${row.growthPercent.toFixed(1)}%` },
+                {
+                  label: "Revenue gained",
+                  value: formatAnalyticsValue(row.revenueGained, "currency"),
+                },
+                {
+                  label: "Current revenue",
+                  value: formatAnalyticsValue(row.currentRevenue, "currency"),
+                },
+              ],
+            })
+          }
         >
           <span className="min-w-0 truncate text-sm font-medium text-slate-100">
             {row.customer}
@@ -30,7 +56,7 @@ export default function ExecutiveGrowersList({
               +{formatAnalyticsValue(row.revenueGained, "currency")}
             </span>
           </span>
-        </Link>
+        </button>
       ))}
     </div>
   );

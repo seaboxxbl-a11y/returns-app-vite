@@ -1,15 +1,55 @@
 import type { CollectionPerformanceCard } from "../../services/executive/executiveSalesIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
+import { useAnalyticsDrilldownOptional } from "../../context/AnalyticsDrilldownContext";
 
 export default function ExecutiveCollectionCards({
   cards,
 }: {
   cards: CollectionPerformanceCard[];
 }) {
+  const drilldown = useAnalyticsDrilldownOptional();
+
   return (
     <div className="ax-esi-coll-grid">
       {cards.map((card) => (
-        <article key={card.id} className="ax-exec-card p-3">
+        <button
+          key={card.id}
+          type="button"
+          className="ax-exec-card p-3 text-left ax-esi-list-row-btn"
+          aria-label={`View collection ${card.label}`}
+          onClick={() =>
+            drilldown?.openDrilldown({
+              kind: "collection",
+              title: card.label,
+              key: card.id,
+              label: card.label,
+              summaryLines: [
+                {
+                  label: "Revenue",
+                  value: formatAnalyticsValue(card.revenue, "currency"),
+                },
+                {
+                  label: "Margin",
+                  value: formatAnalyticsValue(card.margin, "currency"),
+                },
+                {
+                  label: "Growth",
+                  value:
+                    card.growthPercent == null
+                      ? "—"
+                      : `${card.growthPercent.toFixed(1)}%`,
+                },
+                {
+                  label: "Market share",
+                  value: formatAnalyticsValue(
+                    card.marketSharePercent,
+                    "percent"
+                  ),
+                },
+              ],
+            })
+          }
+        >
           <p className="text-sm font-semibold text-slate-100">{card.label}</p>
           <div className="mt-2 space-y-1 text-xs text-slate-400">
             <div className="flex justify-between gap-2">
@@ -47,7 +87,7 @@ export default function ExecutiveCollectionCards({
               </strong>
             </div>
           </div>
-        </article>
+        </button>
       ))}
     </div>
   );

@@ -70,8 +70,9 @@ export default function CustomerDetailPage() {
     <>
       <ExecutiveFilterBar
         draft={draft}
+        applied={applied}
         onChange={setDraft}
-        onApply={() => setApplied({ ...draft })}
+        onApply={(next) => setApplied(next ?? { ...draft })}
         onClear={() => {
           setDraft(DEFAULT);
           setApplied(DEFAULT);
