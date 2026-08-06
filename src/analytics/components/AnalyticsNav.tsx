@@ -18,6 +18,11 @@ const LINKS: {
     permission: "executiveDashboard",
   },
   {
+    to: "/analytics/executive-sales",
+    label: "Sales Intel",
+    permission: "executiveDashboard",
+  },
+  {
     to: "/analytics/customers",
     label: "Customers",
     permission: "analytics",

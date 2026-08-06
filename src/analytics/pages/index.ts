@@ -15,6 +15,7 @@ export { default as ExecutivePage } from "./ExecutivePage";
 export { default as AnalyticsStudioPage } from "./AnalyticsStudioPage";
 export { default as ImportCentrePage } from "./ImportCentrePage";
 export { default as ExecutiveDashboardPage } from "./ExecutiveDashboardPage";
+export { default as ExecutiveSalesIntelligencePage } from "./ExecutiveSalesIntelligencePage";
 export { default as ComparisonStudioPage } from "./ComparisonStudioPage";
 export { default as ReportBuilderPage } from "./ReportBuilderPage";
 export { default as InsightsPage } from "./InsightsPage";

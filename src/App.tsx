@@ -39,6 +39,9 @@ const AnalyticsImportCentrePage = lazy(
 const AnalyticsExecutiveDashboardPage = lazy(
   () => import("./analytics/pages/ExecutiveDashboardPage")
 );
+const AnalyticsExecutiveSalesIntelligencePage = lazy(
+  () => import("./analytics/pages/ExecutiveSalesIntelligencePage")
+);
 const AnalyticsCustomersPage = lazy(
   () => import("./analytics/pages/CustomersPage")
 );
@@ -229,6 +232,14 @@ function App() {
                 element={
                   <RequirePlatformPermission permission="executiveDashboard">
                     <AnalyticsExecutiveDashboardPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/executive-sales"
+                element={
+                  <RequirePlatformPermission permission="executiveDashboard">
+                    <AnalyticsExecutiveSalesIntelligencePage />
                   </RequirePlatformPermission>
                 }
               />

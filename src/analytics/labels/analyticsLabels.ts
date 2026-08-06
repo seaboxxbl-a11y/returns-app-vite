@@ -60,6 +60,10 @@ export const analyticsLabels = {
       title: "Customer Comparison",
       subtitle: "Compare customers side-by-side for sales conversations.",
     },
+    executiveSales: {
+      title: "Executive Sales Intelligence",
+      subtitle: "What needs my attention today?",
+    },
   },
   customerDetail: {
     overview: {
@@ -181,6 +185,19 @@ export const analyticsLabels = {
       alsoBuys: "Also bought by",
       doesNotBuy: "does not buy this product.",
       empty: "No cross-sell opportunities detected.",
+    },
+  },
+  executiveSales: {
+    sections: {
+      scoreboard: "Executive scoreboard",
+      growers: "Biggest growers",
+      declines: "Biggest declines",
+      productMovement: "Product movement",
+      collections: "Collection performance",
+      visits: "Customers needing visit",
+      opportunities: "Opportunities",
+      timeline: "Executive timeline",
+      heatmap: "Customer heatmap",
     },
   },
 } as const;
