@@ -1,0 +1,223 @@
+/**
+ * Customer Intelligence — section styles (Phase 2).
+ */
+
+.ax-cust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .ax-cust-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ax-cust-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ax-cust-kpi {
+  min-width: 0;
+  padding: 0.85rem 1rem;
+}
+
+.ax-cust-kpi-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ax-muted, #94a3b8);
+}
+
+.ax-cust-kpi-value {
+  margin-top: 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ax-text, #f1f5f9);
+  word-break: break-word;
+}
+
+.ax-cust-kpi--hero .ax-cust-kpi-value {
+  font-size: 1.25rem;
+}
+
+.ax-cust-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ax-cust-segment-btn {
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ax-border, rgba(148, 163, 184, 0.25));
+  background: rgba(15, 23, 42, 0.6);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.ax-cust-segment-btn--active {
+  background: rgba(34, 211, 238, 0.15);
+  border-color: rgba(34, 211, 238, 0.45);
+  color: #a5f3fc;
+}
+
+.ax-cust-chart {
+  min-height: 260px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ax-cust-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 0.75rem;
+  border: 1px solid var(--ax-border, rgba(148, 163, 184, 0.2));
+}
+
+.ax-cust-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.ax-cust-table th {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.85);
+  white-space: nowrap;
+}
+
+.ax-cust-table th.ax-cust-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.ax-cust-table td {
+  padding: 0.65rem 0.75rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  color: #e2e8f0;
+}
+
+.ax-cust-table tbody tr:hover {
+  background: rgba(34, 211, 238, 0.04);
+}
+
+.ax-cust-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ax-cust-trend--up {
+  color: #4ade80;
+}
+
+.ax-cust-trend--stable {
+  color: #94a3b8;
+}
+
+.ax-cust-trend--down {
+  color: #fb923c;
+}
+
+.ax-cust-lost-row {
+  background: rgba(251, 146, 60, 0.08);
+}
+
+.ax-cust-lost-row td:first-child {
+  color: #fdba74;
+}
+
+.ax-cust-cards {
+  display: none;
+}
+
+.ax-cust-card-item {
+  padding: 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--ax-border, rgba(148, 163, 184, 0.2));
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ax-cust-insight {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.ax-cust-insight--positive {
+  border-color: rgba(74, 222, 128, 0.25);
+  background: rgba(74, 222, 128, 0.08);
+  color: #bbf7d0;
+}
+
+.ax-cust-insight--negative {
+  border-color: rgba(248, 113, 113, 0.25);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fecaca;
+}
+
+.ax-cust-insight--warning {
+  border-color: rgba(251, 146, 60, 0.3);
+  background: rgba(251, 146, 60, 0.1);
+  color: #fed7aa;
+}
+
+.ax-cust-insight--neutral {
+  background: rgba(30, 41, 59, 0.65);
+  color: #cbd5e1;
+}
+
+.ax-cust-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ax-cust-timeline-item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  background: rgba(15, 23, 42, 0.5);
+}
+
+@media (min-width: 640px) {
+  .ax-cust-timeline-item {
+    grid-template-columns: 7rem 1fr auto auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .ax-cust-table-wrap {
+    display: none;
+  }
+
+  .ax-cust-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+}
