@@ -229,7 +229,7 @@ function buildScoreboard(
     }
   }
 
-  return [
+  const kpis = [
     scoreKpi(
       "todayRevenue",
       "Today's Revenue",
@@ -295,6 +295,14 @@ function buildScoreboard(
       sparkFromRows(monthRows, 7)
     ),
   ];
+
+  const lost = kpis.find((k) => k.id === "customersLost");
+  if (lost && lost.value > 0) {
+    lost.tone = "down";
+    lost.growthPercent = lost.value > 0 ? 100 : null;
+  }
+
+  return kpis;
 }
 
 function customerRevenueMap(
