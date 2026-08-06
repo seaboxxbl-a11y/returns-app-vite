@@ -1,4 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
+import DeliveriesAnalyticsPanel from "../deliveries/components/DeliveriesAnalyticsPanel";
+import DeliveriesPlaceholderPanel from "../deliveries/components/DeliveriesPlaceholderPanel";
+import DeliveriesSidebar from "../deliveries/components/DeliveriesSidebar";
+import DeliveriesToolbar from "../deliveries/components/DeliveriesToolbar";
+import DeliveriesWorkspaceLayout from "../deliveries/components/DeliveriesWorkspaceLayout";
+import DeliveryCard from "../deliveries/components/DeliveryCard";
+import DeliveryDetailSlideOver from "../deliveries/components/DeliveryDetailSlideOver";
+import type { SidebarViewId } from "../deliveries/types/deliveryV3";
+import {
+  formatDeliveryDateDisplay,
+  formatTimestamp,
+  toDeliveryCardModel,
+} from "../deliveries/utils/deliveryDisplay";
 import { onAuthStateChanged } from "firebase/auth";
 import {
   collection,
@@ -18,6 +33,8 @@ import {
   deleteDeliveryDocument,
   updateDeliveryDocument,
 } from "../deliveries/services/deliveryWriteService";
+import { flashDeepLinkElement } from "../hooks/useDeepLinkTarget";
+import { notifyRecordGone } from "../notifications/utils/notificationNavigation";
 
 type DeliveryV3 = {
   id: string;
@@ -42,14 +59,24 @@ type DeliveryV3 = {
   logidisPhotoUrl?: string;
 };
 
-const formatDate = (ts: any) => {
-  if (!ts) return "-";
-  try {
-    return ts.toDate().toLocaleString();
-  } catch {
-    return "-";
+function formatDate(ts: any) {
+  return formatTimestamp(ts);
+}
+
+function sidebarToActiveFilter(view: SidebarViewId): string {
+  switch (view) {
+    case "today":
+      return "today";
+    case "pending":
+      return "ops";
+    case "in_progress":
+      return "client";
+    case "delivered":
+      return "completed";
+    default:
+      return "all";
   }
-};
+}
 
 const isV3ClientSigned = (d: DeliveryV3): boolean => {
   return d.status === "signed" || d.clientSigned === true;
@@ -128,14 +155,6 @@ function sendToCIMLogidisPlaceholder(url: string): void {
   void url;
 }
 
-function formatDeliveryDateDisplay(iso: string | null | undefined): string | null {
-  const s = String(iso ?? "").trim();
-  if (!s) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (!m) return s;
-  return `${m[3]}/${m[2]}/${m[1]}`;
-}
-
 function imageFileToPngDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
@@ -166,6 +185,8 @@ function imageFileToPngDataUrl(file: File): Promise<string> {
 }
 
 export default function DeliveriesV3() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [list, setList] = useState<DeliveryV3[]>([]);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState("");
@@ -177,8 +198,13 @@ export default function DeliveriesV3() {
   const [uploading, setUploading] = useState(false);
   const [logidisUploadingId, setLogidisUploadingId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [sidebarView, setSidebarView] = useState<SidebarViewId>("today");
   const [regionFilter, setRegionFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [driverFilter, setDriverFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedDelivery, setSelectedDelivery] = useState<DeliveryV3 | null>(null);
 
   const [signing, setSigning] = useState<DeliveryV3 | null>(null);
   const [signType, setSignType] = useState<"ops" | "client" | null>(null);
@@ -194,10 +220,56 @@ export default function DeliveriesV3() {
   const signatureRef = canvasRef as MutableRefObject<
     (HTMLCanvasElement & { clear?: () => void }) | null
   >;
-  /** UI-only: focus / scroll target for the signature pad container. */
-  const signPadWrapRef = useRef<HTMLDivElement | null>(null);
   const signModalScrollRef = useRef<HTMLDivElement | null>(null);
+  const signPadWrapRef = useRef<HTMLDivElement | null>(null);
   const isDriver = role === "driver";
+  const deepLinkHandled = useRef<string | null>(null);
+
+  /** Open / expand delivery from notification deep link. */
+  useEffect(() => {
+    if (loading) return;
+    const deliveryId = (searchParams.get("deliveryId") || "").trim();
+    if (!deliveryId) return;
+    if (deepLinkHandled.current === deliveryId) return;
+
+    const match =
+      list.find((d) => d.id === deliveryId) ||
+      list.find((d) => d.invoice === deliveryId);
+
+    if (!match) {
+      deepLinkHandled.current = deliveryId;
+      notifyRecordGone();
+      return;
+    }
+
+    deepLinkHandled.current = deliveryId;
+    setActiveFilter("all");
+    setRegionFilter("all");
+    setSearchTerm(match.invoice || match.id);
+    setSelectedDelivery(match);
+
+    // If sign modal already open for this delivery, refresh from latest list row
+    if (signing && (signing.id === match.id || signing.invoice === match.invoice)) {
+      setSigning(match);
+    }
+
+    const shouldScroll = searchParams.get("highlight") === "1";
+    const timeout = window.setTimeout(() => {
+      const el = document.querySelector(
+        `[data-delivery-id="${CSS.escape(match.id)}"]`
+      ) as HTMLElement | null;
+      flashDeepLinkElement(el, { scroll: shouldScroll });
+    }, 120);
+
+    // Clear query so refresh doesn't re-fire; keep path
+    const next = new URLSearchParams(searchParams);
+    next.delete("deliveryId");
+    next.delete("expand");
+    next.delete("highlight");
+    setSearchParams(next, { replace: true });
+
+    return () => window.clearTimeout(timeout);
+  }, [loading, list, searchParams, setSearchParams, signing]);
 
   const toggleItem = (id: string) => {
     setExpandedItems((prev) => ({
@@ -337,36 +409,6 @@ export default function DeliveriesV3() {
     return () => unsub();
   }, []);
 
-  /** UI-only: lock background scroll and open the signature screen at the top. */
-  useEffect(() => {
-    if (!signing || !signType) return;
-
-    const prevOverflow = document.body.style.overflow;
-    const prevTouchAction = document.body.style.touchAction;
-    document.body.style.overflow = "hidden";
-    document.body.style.touchAction = "none";
-
-    const scrollTop = () => {
-      window.scrollTo(0, 0);
-      signModalScrollRef.current?.scrollTo(0, 0);
-      // Focus pad for a11y without jumping past the PDF preview.
-      signPadWrapRef.current?.focus({ preventScroll: true });
-    };
-
-    scrollTop();
-    const raf1 = requestAnimationFrame(() => {
-      scrollTop();
-      requestAnimationFrame(scrollTop);
-    });
-    const t = window.setTimeout(scrollTop, 50);
-
-    return () => {
-      cancelAnimationFrame(raf1);
-      window.clearTimeout(t);
-      document.body.style.overflow = prevOverflow;
-      document.body.style.touchAction = prevTouchAction;
-    };
-  }, [signing, signType]);
 
   useEffect(() => {
     if (!signing) return;
@@ -377,7 +419,6 @@ export default function DeliveriesV3() {
 
     const syncSize = () => {
       const rect = canvas.getBoundingClientRect();
-      // Never bake a collapsed layout into the bitmap buffer.
       if (rect.width < 8 || rect.height < 8) return;
       const w = Math.round(rect.width);
       const h = Math.round(rect.height);
@@ -469,6 +510,21 @@ export default function DeliveriesV3() {
     };
   }, [signing]);
 
+  /** Lock background scroll while sign modal is open (no scroll position changes). */
+  useEffect(() => {
+    if (!signing || !signType) return;
+    setPreviewError(false);
+    const prevOverflow = document.body.style.overflow;
+    const prevTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.touchAction = prevTouchAction;
+    };
+  }, [signing, signType]);
+
+
   const visibleList = useMemo(() => {
     const normalizedDriverRegion = driverRegion.trim().toLowerCase();
     if (role !== "driver") return list;
@@ -551,6 +607,195 @@ export default function DeliveriesV3() {
       return true;
     });
   }, [list, visibleList, isDriver, activeFilter, regionFilter, searchTerm]);
+
+  const handleSidebarChange = (view: SidebarViewId) => {
+    setSidebarView(view);
+    const mapped = sidebarToActiveFilter(view);
+    if (mapped !== "all") setActiveFilter(mapped);
+    else if (["failed", "scheduled", "pod"].includes(view)) setActiveFilter("all");
+  };
+
+  const workspaceFiltered = useMemo(() => {
+    let rows = filteredDeliveries;
+
+    if (dateFilter) {
+      rows = rows.filter((d) => {
+        const iso = logidisDateInputValue(d) || String(d.deliveryDate ?? "").slice(0, 10);
+        return iso === dateFilter;
+      });
+    }
+
+    if (driverFilter !== "all") {
+      rows = rows.filter((d) => (d.opsSignedBy || "").trim() === driverFilter);
+    }
+
+    if (statusFilter !== "all") {
+      rows = rows.filter(
+        (d) => String(d.status ?? "").toLowerCase() === statusFilter.toLowerCase()
+      );
+    }
+
+    if (sidebarView === "failed") {
+      rows = rows.filter((d) => d.status === "new" && !d.opsSignedAt);
+    } else if (sidebarView === "scheduled") {
+      rows = rows.filter((d) => d.deliveryDate || d.plannedDate);
+    } else if (sidebarView === "pod") {
+      rows = rows.filter((d) => isV3ClientSigned(d));
+    }
+
+    return rows;
+  }, [filteredDeliveries, dateFilter, driverFilter, statusFilter, sidebarView]);
+
+  const driverOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const d of list) {
+      const name = (d.opsSignedBy || "").trim();
+      if (name) set.add(name);
+    }
+    return [...set].sort();
+  }, [list]);
+
+  const sidebarCounts = useMemo(() => {
+    const src = isDriver ? list : visibleList;
+    const todayStr = new Date().toDateString();
+    return {
+      today: src.filter((d) => {
+        const date =
+          (d.clientSignedAt as { toDate?: () => Date } | undefined)?.toDate?.() ||
+          (d.opsSignedAt as { toDate?: () => Date } | undefined)?.toDate?.() ||
+          (d as { uploadedAt?: { toDate?: () => Date } }).uploadedAt?.toDate?.();
+        return date && new Date(date).toDateString() === todayStr;
+      }).length,
+      pending: src.filter((d) => !d.opsSignedAt && !isLogidisDelivery(d)).length,
+      in_progress: src.filter((d) =>
+        isLogidisDelivery(d) ? !isV3ClientSigned(d) : !!(d.opsSignedAt && !d.clientSignedAt)
+      ).length,
+      delivered: src.filter((d) => isV3ClientSigned(d)).length,
+      failed: src.filter((d) => d.status === "new" && !d.opsSignedAt).length,
+      scheduled: src.filter((d) => d.deliveryDate || d.plannedDate).length,
+      pod: src.filter((d) => isV3ClientSigned(d)).length,
+    } as Partial<Record<SidebarViewId, number>>;
+  }, [list, visibleList, isDriver]);
+
+  const exportDeliveriesCsv = () => {
+    const header = "Invoice,Customer,Region,Status,Delivery Date,OPS Signed,Client Signed\n";
+    const body = workspaceFiltered
+      .map((d) =>
+        [
+          d.invoice,
+          d.client,
+          d.region,
+          d.status,
+          d.deliveryDate || "",
+          formatDate(d.opsSignedAt),
+          formatDate(d.clientSignedAt),
+        ]
+          .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
+          .join(",")
+      )
+      .join("\n");
+    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "deliveries_export.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const renderDeliveryActions = (d: DeliveryV3) => {
+    const signedRow = isV3ClientSigned(d);
+    return (
+      <div className="dlv-actions-row">
+        <button
+          type="button"
+          className="dlv-action-btn dlv-action-btn--muted"
+          onClick={() => {
+            const fileUrl = resolveV3FileUrl(d);
+            handleOpenPdf(fileUrl);
+          }}
+        >
+          Open PDF
+        </button>
+        <button
+          type="button"
+          className="dlv-action-btn dlv-action-btn--primary"
+          onClick={() => {
+            const fileUrl = resolveV3FileUrl(d);
+            const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
+            const originalName = resolveOriginalDownloadName(
+              fileUrl,
+              fileName,
+              d as DeliveryV3 & Record<string, unknown>
+            );
+            void downloadFile(fileUrl, originalName || fileName || "Invoice.pdf");
+          }}
+        >
+          Download PDF
+        </button>
+        {!isDriver && d.status === "new" && !isLogidisDelivery(d) && (
+          <button
+            type="button"
+            className="dlv-action-btn dlv-action-btn--primary"
+            onClick={() => {
+              if (isV3ClientSigned(d)) {
+                alert("Cannot modify a signed delivery");
+                return;
+              }
+              setSelectedDelivery(null);
+              setSigning(d);
+              setSignType("ops");
+            }}
+          >
+            Sign OPS
+          </button>
+        )}
+        {!isLogidisDelivery(d) && (d.status === "ready" || signedRow) && (
+          <button
+            type="button"
+            disabled={signedRow}
+            className="dlv-action-btn dlv-action-btn--success"
+            onClick={() => {
+              if (signedRow) {
+                alert("Already signed");
+                return;
+              }
+              setSelectedDelivery(null);
+              openClientSignModal(d);
+            }}
+          >
+            {signedRow ? "Signed" : "Sign Client"}
+          </button>
+        )}
+        {isDriver && !isLogidisDelivery(d) && (d.status === "ready" || signedRow) && (
+          <button
+            type="button"
+            disabled={signedRow}
+            className="dlv-action-btn dlv-action-btn--success"
+            onClick={() => {
+              if (signedRow) {
+                alert("Already signed");
+                return;
+              }
+              setSelectedDelivery(null);
+              openClientSignModal(d);
+            }}
+          >
+            {signedRow ? "Signed" : "Sign Client"}
+          </button>
+        )}
+        {!isDriver && !isV3ClientSigned(d) && (
+          <button
+            type="button"
+            className="dlv-action-btn dlv-action-btn--danger"
+            onClick={() => void handleDelete(d)}
+          >
+            Delete
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const resetSignModal = () => {
     setSigning(null);
@@ -884,12 +1129,13 @@ export default function DeliveriesV3() {
           </div>
         ) : (
           <iframe
+            key={finalUrl}
             src={finalUrl}
             width="100%"
             height="100%"
             style={{ border: "none" }}
             title="Document preview"
-            sandbox="allow-same-origin allow-scripts allow-popups"
+            // Do not sandbox: Chrome's built-in PDF viewer renders blank inside sandboxed iframes.
             onError={() => setPreviewError(true)}
           />
         )}
@@ -897,906 +1143,408 @@ export default function DeliveriesV3() {
     );
   };
 
+  const selectedModel = selectedDelivery
+    ? toDeliveryCardModel(selectedDelivery)
+    : null;
+
+
   return (
-    <div className="sbx-ops sbx-fade-in" style={{ padding: 0 }}>
-      <header className="sbx-hero">
-        <div className="sbx-hero__brand">
-          <img
-            src="/logo.png"
-            alt="Seaboxx Logo"
-            className="sbx-brand-mark"
-            style={{ height: 44 }}
-          />
-        </div>
-        <div className="sbx-hero__center">
-          <h1 className="sbx-hero__title">SEABOXX LTD</h1>
-          <p className="sbx-hero__sub">Upload, sign, and track deliveries</p>
-        </div>
-      </header>
+    <>
+      <DeliveriesWorkspaceLayout
+        title="Deliveries Workspace"
+        subtitle="Upload, sign, and track supermarket & route deliveries"
+      >
+        <DeliveriesSidebar
+          active={sidebarView}
+          onChange={handleSidebarChange}
+          counts={sidebarCounts}
+        />
 
-      <div className="max-w-4xl mx-auto space-y-6 px-4 pb-8 sm:px-5">
-        {role !== "driver" && (
-          <section className="sbx-card space-y-3">
-            <h2 className="text-base font-semibold text-slate-800">
-              Upload PDF
-            </h2>
-            <div className="flex flex-col md:flex-row gap-3 md:items-center flex-wrap">
-              <select
-                value={uploadDeliveryType}
-                onChange={(e) =>
-                  setUploadDeliveryType(e.target.value as "normal" | "logidis")
-                }
-                className="border border-gray-300 rounded px-3 py-2"
-              >
-                <option value="normal">Normal Delivery</option>
-                <option value="logidis">Logidis Delivery</option>
-              </select>
-              <select
-                value={uploadRegion}
-                onChange={(e) => setUploadRegion(e.target.value as (typeof REGION_OPTIONS)[number])}
-                className="border border-gray-300 rounded px-3 py-2"
-              >
-                {REGION_OPTIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-              <label className="inline-flex items-center gap-2">
+        <div className="dlv-main">
+          {role !== "driver" && (
+            <div className="dlv-upload-zone">
+              <h2>Upload PDF</h2>
+              <div className="flex flex-col md:flex-row gap-3 md:items-center flex-wrap">
+                <select
+                  value={uploadDeliveryType}
+                  onChange={(e) =>
+                    setUploadDeliveryType(e.target.value as "normal" | "logidis")
+                  }
+                  className="dlv-select"
+                >
+                  <option value="normal">Normal Delivery</option>
+                  <option value="logidis">Logidis Delivery</option>
+                </select>
+                <select
+                  value={uploadRegion}
+                  onChange={(e) =>
+                    setUploadRegion(e.target.value as (typeof REGION_OPTIONS)[number])
+                  }
+                  className="dlv-select"
+                >
+                  {REGION_OPTIONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <label className="inline-flex items-center gap-2 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={sendToCIM}
+                    onChange={(e) => setSendToCIM(e.target.checked)}
+                  />
+                  Send to CIM
+                </label>
                 <input
-                  type="checkbox"
-                  checked={sendToCIM}
-                  onChange={(e) => setSendToCIM(e.target.checked)}
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+                  className="dlv-input"
+                  style={{ maxWidth: 220 }}
                 />
-                <span>Send to CIM</span>
-              </label>
-              <input
-                type="file"
-                accept="application/pdf"
-                onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-                className="border border-gray-300 rounded px-2 py-1"
-              />
-              <button
-                type="button"
-                onClick={() => void handleUpload()}
-                disabled={!uploadFile || uploading}
-                style={{
-                  borderRadius: "8px",
-                  padding: "6px 12px",
-                  fontSize: "13px",
-                  cursor: !uploadFile || uploading ? "not-allowed" : "pointer",
-                  background: "#2563eb",
-                  color: "white",
-                  border: "none",
-                  opacity: !uploadFile || uploading ? 0.5 : 1,
-                }}
-              >
-                {uploading ? "Uploading..." : "Upload PDF"}
-              </button>
+                <button
+                  type="button"
+                  className="dlv-btn"
+                  onClick={() => void handleUpload()}
+                  disabled={!uploadFile || uploading}
+                >
+                  {uploading ? "Uploading…" : "Upload PDF"}
+                </button>
+              </div>
             </div>
-          </section>
-        )}
-
-        <section className="sbx-card">
-          <h2 className="mb-3 text-base font-semibold text-slate-800">
-            Deliveries
-          </h2>
-          {loading ? (
-            <div className="flex items-center gap-2 text-sm text-slate-500" role="status">
-              <span className="sbx-spinner" aria-hidden />
-              Loading deliveries…
-            </div>
-          ) : (
-            <>
-              {isDriver && (
-                <div style={{ marginBottom: "15px" }}>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Route</label>
-                  <select
-                    value={regionFilter}
-                    onChange={(e) => setRegionFilter(e.target.value)}
-                    style={{
-                      padding: "8px",
-                      borderRadius: "8px",
-                      border: "1px solid #e5e7eb",
-                      maxWidth: "280px",
-                      width: "100%",
-                    }}
-                  >
-                    <option value="all">Select route…</option>
-                    {REGION_OPTIONS.map((r) => (
-                      <option key={r} value={r}>
-                        {r.charAt(0).toUpperCase() + r.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {!isDriver && (
-                <>
-                  <input
-                    type="text"
-                    placeholder="Search invoice or client..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                      padding: "10px",
-                      borderRadius: "8px",
-                      border: "1px solid #e5e7eb",
-                      width: "100%",
-                      maxWidth: "300px",
-                      marginBottom: "10px",
-                    }}
-                  />
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      gap: "8px",
-                      marginBottom: "15px",
-                    }}
-                  >
-                    {[
-                      { key: "all", label: "All" },
-                      { key: "ops", label: "Pending OPS" },
-                      { key: "client", label: "Pending Client" },
-                      { key: "completed", label: "Completed" },
-                      { key: "today", label: "Today" },
-                      { key: "supermarket", label: "Supermarkets" },
-                    ].map((tab) => (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setActiveFilter(tab.key)}
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "8px",
-                          border: "none",
-                          cursor: "pointer",
-                          background: activeFilter === tab.key ? "#2563eb" : "#e5e7eb",
-                          color: activeFilter === tab.key ? "#fff" : "#111",
-                        }}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                    <select
-                      value={regionFilter}
-                      onChange={(e) => setRegionFilter(e.target.value)}
-                      style={{
-                        padding: "8px",
-                        borderRadius: "8px",
-                        border: "1px solid #e5e7eb",
-                        marginLeft: "10px",
-                      }}
-                    >
-                      <option value="all">All Regions</option>
-                      <option value="north">North</option>
-                      <option value="east">East</option>
-                      <option value="west">West</option>
-                      <option value="pickup">Pickup</option>
-                      <option value="supermarket">Supermarket</option>
-                    </select>
-                  </div>
-                </>
-              )}
-              {isDriver && regionFilter === "all" ? (
-                <p className="text-gray-600">Please select a route</p>
-              ) : (isDriver ? list : visibleList).length === 0 ? (
-                <p className="text-gray-500">No deliveries</p>
-              ) : filteredDeliveries.length === 0 ? (
-                <p className="text-gray-500">No deliveries match this filter.</p>
-              ) : (
-                <div>
-                  {filteredDeliveries.map((d) => {
-                    const schedLabel = formatDeliveryDateDisplay(d.deliveryDate);
-                    const signedRow = isV3ClientSigned(d);
-                    const plannedFormatted = formatDate(d.plannedDate);
-                    const isCompletedDelivery = d.status === "completed" || d.status === "signed";
-                    const isExpanded = !!expandedItems[d.id];
-                    return (
-                      <div
-                        key={d.id}
-                        className="flex flex-col gap-3"
-                        style={{
-                          background: "#ffffff",
-                          borderRadius: "12px",
-                          padding: "16px",
-                          boxShadow: "0 6px 16px rgba(0,0,0,0.06)",
-                          marginBottom: "10px",
-                          transition: "0.2s",
-                          borderLeft: signedRow
-                            ? "5px solid #16a34a"
-                            : "5px solid #ea580c",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.transform = "scale(1.01)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.transform = "scale(1)";
-                        }}
-                      >
-                        {isCompletedDelivery && (
-                          <div
-                            onClick={() => toggleItem(d.id)}
-                            style={{
-                              cursor: "pointer",
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                            }}
-                          >
-                            <strong>
-                              {(d.invoice || "No Invoice")} -{" "}
-                              {d.client ||
-                                (d as { clientName?: string }).clientName ||
-                                "No client"}
-                            </strong>
-                            <span>{isExpanded ? "▼" : "▶"}</span>
-                          </div>
-                        )}
-
-                        {(!isCompletedDelivery || isExpanded) && (
-                          <div style={isCompletedDelivery ? { marginTop: "10px" } : undefined}>
-                            <div className="text-sm flex-1 min-w-0">
-                              {isDriver ? (
-                                <>
-                          <div style={{ fontWeight: 600 }}>{d.invoice || "No Invoice"}</div>
-                          <div style={{ fontSize: "14px", color: "#555" }}>{d.client || "-"}</div>
-                          <div style={{ marginTop: "10px" }}>
-                            Status: {d.status?.toUpperCase() || "READY"}
-                          </div>
-                          {isLogidisDelivery(d) && (
-                            <div
-                              style={{
-                                marginTop: "12px",
-                                paddingTop: "12px",
-                                borderTop: "1px solid #e5e7eb",
-                              }}
-                            >
-                              <label className="block text-sm text-gray-600 mb-1">
-                                Delivery date
-                              </label>
-                              <input
-                                type="date"
-                                value={logidisDateInputValue(d)}
-                                onChange={(e) =>
-                                  void handleLogidisDeliveryDateChange(d, e.target.value)
-                                }
-                                disabled={signedRow}
-                                className="w-full max-w-xs border border-gray-300 rounded px-2 py-1 text-sm"
-                              />
-                              <div style={{ marginTop: "8px", fontSize: "13px" }}>
-                                Proof:{" "}
-                                {d.logidisPhotoUrl ? "✅ Uploaded" : "🟠 Awaiting Proof"}
-                              </div>
-                              <div
-                                style={{
-                                  marginTop: "8px",
-                                  display: "flex",
-                                  flexWrap: "wrap",
-                                  gap: "10px",
-                                  alignItems: "center",
-                                }}
-                              >
-                                <label className="text-sm text-blue-700 cursor-pointer">
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    disabled={signedRow || logidisUploadingId === d.id}
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0];
-                                      if (f) void handleLogidisUpload(d, f);
-                                      e.target.value = "";
-                                    }}
-                                  />
-                                  <span style={{ textDecoration: "underline" }}>Upload photo</span>
-                                </label>
-                                <label className="text-sm text-blue-700 cursor-pointer">
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    capture="environment"
-                                    className="hidden"
-                                    disabled={signedRow || logidisUploadingId === d.id}
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0];
-                                      if (f) void handleLogidisUpload(d, f);
-                                      e.target.value = "";
-                                    }}
-                                  />
-                                  <span style={{ textDecoration: "underline" }}>Camera</span>
-                                </label>
-                                {logidisUploadingId === d.id && (
-                                  <span className="text-gray-500 text-sm">Uploading…</span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                                </>
-                              ) : isLogidisDelivery(d) ? (
-                                <>
-                          <div
-                            className="flex flex-wrap items-start justify-between gap-2"
-                            style={{ marginBottom: "10px" }}
-                          >
-                            <div style={{ fontWeight: "bold", fontSize: "15px" }}>
-                              {d.invoice || "No Invoice"}
-                            </div>
-                            <span
-                              style={{
-                                color: signedRow ? "#16a34a" : "#ea580c",
-                                fontWeight: "bold",
-                                flexShrink: 0,
-                                fontSize: "13px",
-                              }}
-                            >
-                              {d.status?.toUpperCase() ?? "-"}
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              color: "#6b7280",
-                              letterSpacing: "0.03em",
-                              marginBottom: "4px",
-                            }}
-                          >
-                            CLIENT NAME:
-                          </div>
-                          <div
-                            className="text-gray-800"
-                            style={{ fontSize: "14px", marginBottom: "10px" }}
-                          >
-                            {d.client || "-"}
-                          </div>
-                          <div style={{ fontSize: "13px", color: "#374151", marginBottom: "12px" }}>
-                            📍 Region: {d.region || "-"} · Logidis (photo proof)
-                          </div>
-                          <label className="block text-sm text-gray-600 mb-1">Delivery date</label>
-                          <input
-                            type="date"
-                            value={logidisDateInputValue(d)}
-                            onChange={(e) =>
-                              void handleLogidisDeliveryDateChange(d, e.target.value)
-                            }
-                            disabled={signedRow}
-                            className="w-full max-w-xs border border-gray-300 rounded px-2 py-1 text-sm"
-                          />
-                          <div style={{ marginTop: "8px", fontSize: "13px" }}>
-                            Proof: {d.logidisPhotoUrl ? "✅ Uploaded" : "🟠 Awaiting Proof"}
-                          </div>
-                          <div
-                            style={{
-                              marginTop: "8px",
-                              display: "flex",
-                              flexWrap: "wrap",
-                              gap: "10px",
-                              alignItems: "center",
-                            }}
-                          >
-                            <label className="text-sm text-blue-700 cursor-pointer">
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                disabled={signedRow || logidisUploadingId === d.id}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) void handleLogidisUpload(d, f);
-                                  e.target.value = "";
-                                }}
-                              />
-                              <span style={{ textDecoration: "underline" }}>Upload photo</span>
-                            </label>
-                            <label className="text-sm text-blue-700 cursor-pointer">
-                              <input
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                className="hidden"
-                                disabled={signedRow || logidisUploadingId === d.id}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) void handleLogidisUpload(d, f);
-                                  e.target.value = "";
-                                }}
-                              />
-                              <span style={{ textDecoration: "underline" }}>Camera</span>
-                            </label>
-                            {logidisUploadingId === d.id && (
-                              <span className="text-gray-500 text-sm">Uploading…</span>
-                            )}
-                          </div>
-                                </>
-                              ) : (
-                                <>
-                          <div
-                            className="flex flex-wrap items-start justify-between gap-2"
-                            style={{ marginBottom: "10px" }}
-                          >
-                            <div style={{ fontWeight: "bold", fontSize: "15px" }}>
-                              {d.invoice || "No Invoice"}
-                            </div>
-                            <span
-                              style={{
-                                color: signedRow ? "#16a34a" : "#ea580c",
-                                fontWeight: "bold",
-                                flexShrink: 0,
-                                fontSize: "13px",
-                              }}
-                            >
-                              {d.status?.toUpperCase() ?? "-"}
-                            </span>
-                          </div>
-
-                          <div
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              color: "#6b7280",
-                              letterSpacing: "0.03em",
-                              marginBottom: "4px",
-                            }}
-                          >
-                            CLIENT NAME:
-                          </div>
-                          <div className="text-gray-800" style={{ fontSize: "14px", marginBottom: "14px" }}>
-                            {d.client || "-"}
-                          </div>
-
-                          <div
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              color: "#6b7280",
-                              letterSpacing: "0.03em",
-                              marginBottom: "4px",
-                            }}
-                          >
-                            SECTION: DELIVERY INFO
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "14px",
-                              fontWeight: 600,
-                              color: "#111827",
-                              marginBottom: "8px",
-                            }}
-                          >
-                            DELIVERY INFO
-                          </div>
-                          <div
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "6px",
-                              fontSize: "13px",
-                              color: "#374151",
-                              marginBottom: "14px",
-                            }}
-                          >
-                            <div>
-                              📍 Region: {d.region || "-"}
-                            </div>
-                            <div>
-                              📅 Planned:{" "}
-                              {plannedFormatted !== "-" ? plannedFormatted : schedLabel || "-"}
-                            </div>
-                            <div>🧾 Uploaded: {formatDate(d.createdAt)}</div>
-                          </div>
-
-                          <div
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              color: "#6b7280",
-                              letterSpacing: "0.03em",
-                              marginBottom: "4px",
-                            }}
-                          >
-                            SECTION: SIGNATURES
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "14px",
-                              fontWeight: 600,
-                              color: "#111827",
-                              marginBottom: "8px",
-                            }}
-                          >
-                            SIGNATURES
-                          </div>
-                          <div
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "6px",
-                              fontSize: "13px",
-                              color: "#374151",
-                            }}
-                          >
-                            <div>✍️ OPS: {formatDate(d.opsSignedAt)}</div>
-                            <div>✍️ Client: {formatDate(d.clientSignedAt)}</div>
-                          </div>
-                                </>
-                              )}
-                            </div>
-
-                            <div
-                              className="flex flex-wrap gap-2"
-                              style={{
-                                borderTop: "1px solid #e5e7eb",
-                                paddingTop: "14px",
-                                marginTop: "8px",
-                              }}
-                            >
-                              {isDriver ? (
-                                <>
-                                  <div style={{ display: "flex", gap: "10px" }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const fileUrl = resolveV3FileUrl(d);
-                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
-                                        const originalName = resolveOriginalDownloadName(
-                                          fileUrl,
-                                          fileName,
-                                          d as DeliveryV3 & Record<string, unknown>
-                                        );
-                                        handleOpenPdf(fileUrl);
-                                      }}
-                                      style={{
-                                        background: "#e5e7eb",
-                                        padding: "8px 12px",
-                                        borderRadius: "6px",
-                                      }}
-                                    >
-                                      Open PDF
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const fileUrl = resolveV3FileUrl(d);
-                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
-                                        const originalName = resolveOriginalDownloadName(
-                                          fileUrl,
-                                          fileName,
-                                          d as DeliveryV3 & Record<string, unknown>
-                                        );
-                                        void downloadFile(fileUrl, originalName || fileName || "Invoice.pdf");
-                                      }}
-                                      style={{
-                                        background: "#2563eb",
-                                        color: "white",
-                                        padding: "8px 12px",
-                                        borderRadius: "6px",
-                                      }}
-                                    >
-                                      Download PDF
-                                    </button>
-                                  </div>
-                          {!isLogidisDelivery(d) && (d.status === "ready" || signedRow) && (
-                            <button
-                              type="button"
-                              disabled={signedRow}
-                              style={{
-                                backgroundColor: signedRow ? "#ccc" : "#16a34a",
-                                color: "white",
-                                cursor: signedRow ? "not-allowed" : "pointer",
-                                borderRadius: "8px",
-                                padding: "6px 12px",
-                                fontSize: "13px",
-                                border: "none",
-                                fontWeight: 500,
-                              }}
-                              onClick={() => {
-                                if (signedRow) {
-                                  alert("Already signed");
-                                  return;
-                                }
-                                openClientSignModal(d);
-                              }}
-                            >
-                              {signedRow ? "SIGNED" : "Sign Client"}
-                            </button>
-                          )}
-                                </>
-                              ) : (
-                                <>
-                                  <div style={{ display: "flex", gap: "10px" }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const fileUrl = resolveV3FileUrl(d);
-                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
-                                        const originalName = resolveOriginalDownloadName(
-                                          fileUrl,
-                                          fileName,
-                                          d as DeliveryV3 & Record<string, unknown>
-                                        );
-                                        handleOpenPdf(fileUrl);
-                                      }}
-                                      style={{
-                                        background: "#e5e7eb",
-                                        padding: "8px 12px",
-                                        borderRadius: "6px",
-                                      }}
-                                    >
-                                      Open PDF
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const fileUrl = resolveV3FileUrl(d);
-                                        const fileName = `${d.invoice} - ${((d as { clientName?: string }).clientName || d.client)}.pdf`;
-                                        const originalName = resolveOriginalDownloadName(
-                                          fileUrl,
-                                          fileName,
-                                          d as DeliveryV3 & Record<string, unknown>
-                                        );
-                                        void downloadFile(fileUrl, originalName || fileName || "Invoice.pdf");
-                                      }}
-                                      style={{
-                                        background: "#2563eb",
-                                        color: "white",
-                                        padding: "8px 12px",
-                                        borderRadius: "6px",
-                                      }}
-                                    >
-                                      Download PDF
-                                    </button>
-                                  </div>
-                          {d.status === "new" && role !== "driver" && !isLogidisDelivery(d) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isV3ClientSigned(d)) {
-                                  alert("Cannot modify a signed delivery");
-                                  return;
-                                }
-                                setSigning(d);
-                                setSignType("ops");
-                              }}
-                              style={{
-                                borderRadius: "8px",
-                                padding: "6px 12px",
-                                fontSize: "13px",
-                                cursor: "pointer",
-                                background: "#2563eb",
-                                color: "white",
-                                border: "none",
-                              }}
-                            >
-                              Sign OPS
-                            </button>
-                          )}
-                          {!isLogidisDelivery(d) && (d.status === "ready" || signedRow) && (
-                            <button
-                              type="button"
-                              disabled={signedRow}
-                              style={{
-                                backgroundColor: signedRow ? "#ccc" : "#16a34a",
-                                color: "white",
-                                cursor: signedRow ? "not-allowed" : "pointer",
-                                borderRadius: "8px",
-                                padding: "6px 12px",
-                                fontSize: "13px",
-                                border: "none",
-                                fontWeight: 500,
-                              }}
-                              onClick={() => {
-                                if (signedRow) {
-                                  alert("Already signed");
-                                  return;
-                                }
-                                openClientSignModal(d);
-                              }}
-                            >
-                              {signedRow ? "SIGNED" : "Sign Client"}
-                            </button>
-                          )}
-                          {normalizeRole(role) !== "driver" && !isV3ClientSigned(d) && (
-                            <button
-                              type="button"
-                              onClick={() => void handleDelete(d)}
-                              style={{
-                                borderRadius: "8px",
-                                padding: "6px 12px",
-                                fontSize: "13px",
-                                cursor: "pointer",
-                                background: "#dc2626",
-                                color: "white",
-                                border: "none",
-                              }}
-                            >
-                              Delete
-                            </button>
-                          )}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                  </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
           )}
-        </section>
-      </div>
 
-      {signing && signType && (
-        <div
-          className="sbx-sign-modal-root"
-          role="dialog"
-          aria-modal="true"
-          aria-label={
-            signType === "ops" ? "OPS Signature" : "Client Signature"
-          }
+          <DeliveriesToolbar
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            dateFilter={dateFilter}
+            onDateFilterChange={setDateFilter}
+            driverFilter={driverFilter}
+            onDriverFilterChange={setDriverFilter}
+            regionFilter={regionFilter}
+            onRegionFilterChange={setRegionFilter}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            driverOptions={driverOptions}
+            regionOptions={REGION_OPTIONS}
+            onExport={exportDeliveriesCsv}
+            onRefresh={() => window.location.reload()}
+            exportDisabled={!workspaceFiltered.length}
+            hideRegion={isDriver}
+          />
+
+          {loading ? (
+            <div className="dlv-cards-grid">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="dlv-shimmer h-48" aria-hidden />
+              ))}
+            </div>
+          ) : sidebarView === "drivers" ? (
+            <DeliveriesPlaceholderPanel
+              title="Drivers"
+              description="Driver roster and assignments — coming soon. Use region and driver filters in the toolbar meanwhile."
+            />
+          ) : sidebarView === "routes" ? (
+            <DeliveriesPlaceholderPanel
+              title="Routes"
+              description="Route planning and optimisation — coming soon. Select a region to view deliveries by route."
+            />
+          ) : sidebarView === "analytics" ? (
+            <DeliveriesAnalyticsPanel deliveries={list} />
+          ) : isDriver && regionFilter === "all" ? (
+            <p className="dlv-empty">Please select a route (region) to view deliveries.</p>
+          ) : workspaceFiltered.length === 0 ? (
+            <p className="dlv-empty">No deliveries match the current filters.</p>
+          ) : (
+            <div className="dlv-cards-grid">
+              {workspaceFiltered.map((d) => (
+                <DeliveryCard
+                  key={d.id}
+                  model={toDeliveryCardModel(d)}
+                  onClick={() => setSelectedDelivery(d)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </DeliveriesWorkspaceLayout>
+
+      {selectedModel && selectedDelivery && (
+        <DeliveryDetailSlideOver
+          model={selectedModel}
+          onClose={() => setSelectedDelivery(null)}
+          footer={renderDeliveryActions(selectedDelivery)}
         >
-          <div className="sbx-sign-modal sbx-card shadow-sbx-lg">
-            <header className="sbx-sign-modal-header">
-              <h3 className="text-lg font-semibold text-slate-900">
-                {signType === "ops" ? "OPS Signature" : "Client Signature"}
-              </h3>
-              <p className="text-sm text-gray-600">
-                {signing.invoice} - {signing.client}
+          <section className="dlv-slideover-section">
+            <h3 className="dlv-slideover-section-title">Products</h3>
+            <p className="text-sm text-slate-400">
+              Line items are on the invoice PDF — open or download from actions below.
+            </p>
+          </section>
+
+          <section className="dlv-slideover-section">
+            <h3 className="dlv-slideover-section-title">Preparation checklist</h3>
+            <ul className="text-sm text-slate-300 space-y-1 list-disc pl-4">
+              <li>{selectedDelivery.opsSignedAt ? "✓ OPS preparation signed" : "○ Awaiting OPS sign-off"}</li>
+              <li>{selectedDelivery.deliveryDate ? "✓ Delivery date scheduled" : "○ Delivery date not set"}</li>
+              <li>{isV3ClientSigned(selectedDelivery) ? "✓ Proof of delivery captured" : "○ Awaiting customer proof"}</li>
+            </ul>
+          </section>
+
+          <section className="dlv-slideover-section">
+            <h3 className="dlv-slideover-section-title">Timeline</h3>
+            <dl>
+              <div className="dlv-dl-row">
+                <dt>Uploaded</dt>
+                <dd>{formatDate(selectedDelivery.createdAt)}</dd>
+              </div>
+              <div className="dlv-dl-row">
+                <dt>OPS signed</dt>
+                <dd>{formatDate(selectedDelivery.opsSignedAt)}</dd>
+              </div>
+              <div className="dlv-dl-row">
+                <dt>Client signed</dt>
+                <dd>{formatDate(selectedDelivery.clientSignedAt)}</dd>
+              </div>
+              <div className="dlv-dl-row">
+                <dt>Completed</dt>
+                <dd>{formatDate(selectedDelivery.completedAt)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {isLogidisDelivery(selectedDelivery) && (
+            <section className="dlv-slideover-section">
+              <h3 className="dlv-slideover-section-title">Photos</h3>
+              <label className="block text-sm text-slate-400 mb-1">Delivery date</label>
+              <input
+                type="date"
+                className="dlv-input mb-2"
+                value={logidisDateInputValue(selectedDelivery)}
+                onChange={(e) =>
+                  void handleLogidisDeliveryDateChange(selectedDelivery, e.target.value)
+                }
+                disabled={isV3ClientSigned(selectedDelivery)}
+              />
+              <p className="text-sm text-slate-400 mb-2">
+                Proof: {selectedDelivery.logidisPhotoUrl ? "Uploaded" : "Awaiting photo"}
               </p>
-            </header>
-
-            <div ref={signModalScrollRef} className="sbx-sign-modal-body">
-              <div className="sbx-sign-fields">
-                {signType === "ops" ? (
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      value={preparedBy}
-                      onChange={(e) => setPreparedBy(e.target.value)}
-                      placeholder="Prepared by"
-                      className="w-full border border-gray-300 rounded px-3 py-2"
-                    />
-                    <div>
-                      <label className="block text-sm text-gray-600 mb-1">
-                        Delivery date
-                      </label>
-                      <input
-                        type="date"
-                        value={opsDeliveryDate}
-                        onChange={(e) => setOpsDeliveryDate(e.target.value)}
-                        className="w-full border border-gray-300 rounded px-3 py-2"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <input
-                    type="text"
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    placeholder="Client name"
-                    className="w-full border border-gray-300 rounded px-3 py-2"
-                  />
-                )}
-              </div>
-
-              <div className="sbx-sign-preview">
-                {signType === "ops" &&
-                  (() => {
-                    const s = signing as DeliveryV3 & Record<string, unknown>;
-                    const urlStr = resolveV3FileUrl(s);
-                    return renderClientStylePreview(urlStr);
-                  })()}
-
-                {signType === "client" &&
-                  (() => {
-                    const s = signing as DeliveryV3 & Record<string, unknown>;
-                    const pdfUrl = resolveV3FileUrl(s);
-                    const isAndroid = /Android/i.test(navigator.userAgent);
-                    const googleViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
-                    const safePdfUrl = isAndroid ? googleViewerUrl : pdfUrl;
-                    return (
-                      <div className="sbx-sign-pdf-frame">
-                        {pdfUrl ? (
-                          <iframe
-                            src={safePdfUrl}
-                            width="100%"
-                            height="100%"
-                            style={{ border: "none" }}
-                            title="Delivery document"
-                          />
-                        ) : (
-                          <div
-                            style={{
-                              textAlign: "center",
-                              padding: "20px",
-                              color: "#999",
-                            }}
-                          >
-                            No document available
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-              </div>
-
-              <div
-                ref={signPadWrapRef}
-                tabIndex={-1}
-                className="sbx-sign-pad-section signature-area outline-none"
-                aria-label="Signature area"
-              >
-                <p className="sbx-sign-pad-label">Signature</p>
-                {signType === "client" && isLogidisRegion(signing) ? (
-                  <div className="space-y-1">
-                    <label className="block text-sm text-gray-600">
-                      Signed photo (Logidis)
-                    </label>
+              {selectedDelivery.logidisPhotoUrl && (
+                <img
+                  src={selectedDelivery.logidisPhotoUrl}
+                  alt="Delivery proof"
+                  className="max-h-40 rounded border border-slate-700 object-contain"
+                />
+              )}
+              {!isV3ClientSigned(selectedDelivery) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <label className="dlv-btn dlv-btn-ghost cursor-pointer">
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={(e) =>
-                        setLogidisPhoto(e.target.files?.[0] ?? null)
-                      }
-                      className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                      className="hidden"
+                      disabled={logidisUploadingId === selectedDelivery.id}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleLogidisUpload(selectedDelivery, f);
+                        e.target.value = "";
+                      }}
                     />
-                    {logidisPhoto && (
-                      <div className="mt-2 rounded border border-gray-200 overflow-hidden bg-gray-50">
-                        <img
-                          src={URL.createObjectURL(logidisPhoto)}
-                          alt="Preview"
-                          className="max-h-40 w-full object-contain"
+                    Upload photo
+                  </label>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="dlv-slideover-section">
+            <h3 className="dlv-slideover-section-title">Payment collected</h3>
+            <p className="text-sm text-slate-400">
+              {(selectedDelivery as Record<string, unknown>).collectionAmount != null
+                ? String((selectedDelivery as Record<string, unknown>).collectionAmount)
+                : "No collection recorded on this delivery."}
+            </p>
+          </section>
+
+          <section className="dlv-slideover-section">
+            <h3 className="dlv-slideover-section-title">History</h3>
+            <p className="text-sm text-slate-400">
+              Region {selectedDelivery.region} · Status {selectedDelivery.status} ·{" "}
+              {selectedDelivery.sendToCIM ? "CIM export enabled" : "Standard delivery"}
+            </p>
+          </section>
+        </DeliveryDetailSlideOver>
+      )}
+
+      {signing &&
+        signType &&
+        createPortal(
+          <div
+            className="sbx-sign-modal-root"
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              signType === "ops" ? "OPS Signature" : "Client Signature"
+            }
+          >
+            <div className="sbx-sign-modal sbx-card shadow-sbx-lg">
+              <header className="sbx-sign-modal-header">
+                <h3 className="text-lg font-semibold text-slate-900">
+                  {signType === "ops" ? "OPS Signature" : "Client Signature"}
+                </h3>
+                <p className="text-sm text-gray-600">
+                  {signing.invoice} - {signing.client}
+                </p>
+              </header>
+
+              <div ref={signModalScrollRef} className="sbx-sign-modal-body">
+                <div className="sbx-sign-fields">
+                  {signType === "ops" ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={preparedBy}
+                        onChange={(e) => setPreparedBy(e.target.value)}
+                        placeholder="Prepared by"
+                        className="w-full border border-gray-300 rounded px-3 py-2"
+                      />
+                      <div>
+                        <label className="block text-sm text-gray-600 mb-1">
+                          Delivery date
+                        </label>
+                        <input
+                          type="date"
+                          value={opsDeliveryDate}
+                          onChange={(e) => setOpsDeliveryDate(e.target.value)}
+                          className="w-full border border-gray-300 rounded px-3 py-2"
                         />
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="sbx-sign-pad border border-gray-300 rounded bg-white">
-                    <canvas
-                      ref={canvasRef}
-                      className="sbx-sign-canvas touch-none"
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Client name"
+                      className="w-full border border-gray-300 rounded px-3 py-2"
                     />
-                  </div>
-                )}
-              </div>
-            </div>
+                  )}
+                </div>
 
-            <footer className="sbx-sign-modal-footer">
-              {!(signType === "client" && isLogidisRegion(signing)) && (
+                <div className="sbx-sign-preview">
+                  {signType === "ops" &&
+                    (() => {
+                      const s = signing as DeliveryV3 & Record<string, unknown>;
+                      const urlStr = resolveV3FileUrl(s);
+                      return renderClientStylePreview(urlStr);
+                    })()}
+
+                  {signType === "client" &&
+                    (() => {
+                      const s = signing as DeliveryV3 & Record<string, unknown>;
+                      const pdfUrl = resolveV3FileUrl(s);
+                      const isAndroid = /Android/i.test(navigator.userAgent);
+                      const googleViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
+                      const safePdfUrl = isAndroid ? googleViewerUrl : pdfUrl;
+                      return (
+                        <div className="sbx-sign-pdf-frame">
+                          {pdfUrl ? (
+                            <iframe
+                              src={safePdfUrl}
+                              width="100%"
+                              height="100%"
+                              style={{ border: "none" }}
+                              title="Delivery document"
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                textAlign: "center",
+                                padding: "20px",
+                                color: "#999",
+                              }}
+                            >
+                              No document available
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                </div>
+
+                <div
+                  ref={signPadWrapRef}
+                  tabIndex={-1}
+                  className="sbx-sign-pad-section signature-area outline-none"
+                  aria-label="Signature area"
+                >
+                  <p className="sbx-sign-pad-label">Signature</p>
+                  {signType === "client" && isLogidisRegion(signing) ? (
+                    <div className="space-y-1">
+                      <label className="block text-sm text-gray-600">
+                        Signed photo (Logidis)
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) =>
+                          setLogidisPhoto(e.target.files?.[0] ?? null)
+                        }
+                        className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                      />
+                      {logidisPhoto && (
+                        <div className="mt-2 rounded border border-gray-200 overflow-hidden bg-gray-50">
+                          <img
+                            src={URL.createObjectURL(logidisPhoto)}
+                            alt="Preview"
+                            className="max-h-40 w-full object-contain"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="sbx-sign-pad border border-gray-300 rounded bg-white">
+                      <canvas
+                        ref={canvasRef}
+                        className="sbx-sign-canvas touch-none"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <footer className="sbx-sign-modal-footer">
+                {!(signType === "client" && isLogidisRegion(signing)) && (
+                  <button
+                    type="button"
+                    className="px-3 py-2.5 bg-gray-500 text-white rounded min-h-12"
+                    onClick={() => signatureRef.current?.clear?.()}
+                  >
+                    Clear
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="px-3 py-2.5 bg-gray-500 text-white rounded min-h-12"
-                  onClick={() => signatureRef.current?.clear?.()}
+                  onClick={resetSignModal}
+                  disabled={savingSign}
+                  className="sbx-btn sbx-btn--secondary min-h-12"
                 >
-                  Clear
+                  Cancel
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={resetSignModal}
-                disabled={savingSign}
-                className="sbx-btn sbx-btn--secondary min-h-12"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSaveSignature()}
-                disabled={savingSign}
-                className="sbx-btn sbx-btn--primary min-h-12"
-              >
-                {savingSign ? "Saving..." : "Save Signature"}
-              </button>
-            </footer>
-          </div>
-        </div>
-      )}
-    </div>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveSignature()}
+                  disabled={savingSign}
+                  className="sbx-btn sbx-btn--primary min-h-12"
+                >
+                  {savingSign ? "Saving..." : "Save Signature"}
+                </button>
+              </footer>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
