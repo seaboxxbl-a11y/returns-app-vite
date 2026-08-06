@@ -1,12 +1,13 @@
 import type { CustomerLostProductRow } from "../../services/customer/customerIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerLostProductsSection({
   rows,
 }: {
   rows: CustomerLostProductRow[];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerDetail.lostProducts;
 
   if (!rows.length) {

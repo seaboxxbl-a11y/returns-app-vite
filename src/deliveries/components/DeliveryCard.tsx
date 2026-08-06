@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/LanguageProvider";
 import type { DeliveryCardModel } from "../utils/deliveryDisplay";
 import { statusBadgeClass } from "../utils/deliveryDisplay";
 
@@ -7,6 +8,8 @@ type Props = {
 };
 
 export default function DeliveryCard({ model, onClick }: Props) {
+  const { t } = useTranslation();
+
   return (
     <button
       type="button"
@@ -20,60 +23,50 @@ export default function DeliveryCard({ model, onClick }: Props) {
 
       <dl className="dlv-card-meta">
         <div>
-          <dt>Address</dt>
+          <dt>{t("deliveries.card.address")}</dt>
           <dd>{model.address}</dd>
         </div>
         <div>
-          <dt>Driver</dt>
+          <dt>{t("common.driver")}</dt>
           <dd>{model.driver}</dd>
         </div>
         <div>
-          <dt>Vehicle</dt>
+          <dt>{t("deliveries.card.vehicle")}</dt>
           <dd>{model.vehicle}</dd>
         </div>
         <div>
-          <dt>Region</dt>
+          <dt>{t("deliveries.card.region")}</dt>
           <dd>{model.region}</dd>
         </div>
         <div>
-          <dt>Priority</dt>
+          <dt>{t("deliveries.card.priority")}</dt>
           <dd>{model.priority}</dd>
         </div>
         <div>
-          <dt>Window</dt>
+          <dt>{t("deliveries.card.window")}</dt>
           <dd>{model.deliveryWindow}</dd>
         </div>
         <div>
-          <dt>Prep</dt>
+          <dt>{t("deliveries.card.prep")}</dt>
           <dd>{model.preparationStatus}</dd>
         </div>
         <div>
-          <dt>Signature</dt>
+          <dt>{t("deliveries.card.signature")}</dt>
           <dd>{model.signatureStatus}</dd>
         </div>
         <div>
-          <dt>Collection</dt>
+          <dt>{t("deliveries.card.collection")}</dt>
           <dd>{model.collectionAmount}</dd>
         </div>
         <div>
-          <dt>Notes</dt>
+          <dt>{t("deliveries.card.notes")}</dt>
           <dd>{model.specialInstructions}</dd>
         </div>
       </dl>
 
-      <div className="dlv-card-footer">
-        <span className={`dlv-badge ${statusBadgeClass(model.status)}`}>
-          {model.status}
-        </span>
-        <span className="dlv-badge dlv-badge--muted">{model.preparationStatus}</span>
-        <span
-          className={`dlv-badge ${
-            model.signed ? "dlv-badge--success" : "dlv-badge--pending"
-          }`}
-        >
-          {model.signatureStatus}
-        </span>
-      </div>
+      <span className={`dlv-card-badge ${statusBadgeClass(model.status)}`}>
+        {model.status}
+      </span>
     </button>
   );
 }

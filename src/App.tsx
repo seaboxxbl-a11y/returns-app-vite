@@ -23,6 +23,8 @@ import RequirePlatformPermission from "./platform/RequirePlatformPermission";
 import AppShell from "./layout/AppShell";
 
 import RouteFallback from "./ui/components/RouteFallback";
+import SettingsPage from "./pages/SettingsPage";
+import { useTranslation } from "./i18n/LanguageProvider";
 
 const AccountantWorkbenchPage = lazy(
   () => import("./credit-control/pages/AccountantWorkbenchPage")
@@ -82,10 +84,12 @@ const Customer360Page = lazy(
 );
 
 function CcLazyFallback() {
-  return <RouteFallback />;
+  const { t } = useTranslation();
+  return <RouteFallback label={t("common.loading")} />;
 }
 
 function App() {
+  const { t } = useTranslation();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -103,7 +107,7 @@ function App() {
     return () => unsubscribe();
   }, []);
 
-  if (loading) return <RouteFallback label="Starting Seaboxx…" />;
+  if (loading) return <RouteFallback label={t("app.starting")} />;
 
   if (!user) return <Login />;
 
@@ -354,6 +358,7 @@ function App() {
                 path="/customer-360/:customerId"
                 element={<Customer360Page />}
               />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/returns" replace />} />
             </Route>
           </Routes>

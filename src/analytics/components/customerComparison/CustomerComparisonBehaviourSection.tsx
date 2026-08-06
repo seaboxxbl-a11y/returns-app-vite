@@ -1,12 +1,13 @@
 import type { CustomerComparisonBehaviour } from "../../services/customer/customerComparisonTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerComparisonBehaviourSection({
   rows,
 }: {
   rows: CustomerComparisonBehaviour[];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerComparison.behaviour;
 
   if (!rows.length) {

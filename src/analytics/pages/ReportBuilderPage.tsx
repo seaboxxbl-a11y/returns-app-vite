@@ -5,18 +5,20 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AnalyticsWorkspaceLayout from "../components/AnalyticsWorkspaceLayout";
 import ReportBuilder from "../components/reports/ReportBuilder";
 import ReportCanvas from "../components/reports/ReportCanvas";
 import ReportTemplateSelector from "../components/reports/ReportTemplateSelector";
 import ReportToolbar from "../components/reports/ReportToolbar";
 import SavedReportsDialog from "../components/reports/SavedReportsDialog";
 import "../components/reports/reportBuilder.css";
-import "../components/executive/executive.css";
 import { useReportBuilder } from "../hooks/useReportBuilder";
 import { useSavedReports } from "../hooks/useSavedReports";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import type { ReportDefinition } from "../models/reports/ReportDefinition";
 
 export default function ReportBuilderPage() {
+  const analyticsLabels = useAnalyticsLabels();
   const nav = useNavigate();
   const builder = useReportBuilder();
   const saved = useSavedReports();
@@ -30,60 +32,50 @@ export default function ReportBuilderPage() {
   };
 
   return (
-    <div className="ax-exec">
-      <div className="ax-exec-inner">
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-cyan-400/80">
-              Seaboxx Analytics
-            </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-50">
-              Report Builder
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Enterprise reports from Analytics data — Query Engine owns all calculations.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="ax-exec-btn-ghost"
-              onClick={() => nav("/analytics/executive")}
-            >
-              Executive
-            </button>
-            <button
-              type="button"
-              className="ax-exec-btn-ghost"
-              onClick={() => nav("/analytics/comparison-studio")}
-            >
-              Comparison Studio
-            </button>
-            <button
-              type="button"
-              className="ax-exec-btn-ghost"
-              onClick={() => nav("/analytics/import-centre")}
-            >
-              Import Centre
-            </button>
-            <ReportToolbar
-              loading={builder.loading}
-              usingDemoData={builder.result?.meta.usingDemoData}
-              exportReady={Boolean(builder.exportModel)}
-              onRun={() => void builder.run()}
-              onSave={() => setSaveOpen(true)}
-              onReset={builder.resetDraft}
-            />
-          </div>
-        </header>
+    <AnalyticsWorkspaceLayout
+      title={analyticsLabels.pages.reports.title}
+      subtitle={analyticsLabels.pages.reports.subtitle}
+      toolbar={
+        <>
+          <button
+            type="button"
+            className="ax-exec-btn-ghost"
+            onClick={() => nav("/analytics/executive")}
+          >
+            Executive
+          </button>
+          <button
+            type="button"
+            className="ax-exec-btn-ghost"
+            onClick={() => nav("/analytics/comparison-studio")}
+          >
+            Comparison Studio
+          </button>
+          <button
+            type="button"
+            className="ax-exec-btn-ghost"
+            onClick={() => nav("/analytics/import-centre")}
+          >
+            Import Centre
+          </button>
+          <ReportToolbar
+            loading={builder.loading}
+            usingDemoData={builder.result?.meta.usingDemoData}
+            exportReady={Boolean(builder.exportModel)}
+            onRun={() => void builder.run()}
+            onSave={() => setSaveOpen(true)}
+            onReset={builder.resetDraft}
+          />
+        </>
+      }
+    >
+      {builder.error ? (
+        <div className="ax-exec-card border border-rose-500/30 bg-rose-950/30 text-sm text-rose-200">
+          {builder.error}
+        </div>
+      ) : null}
 
-        {builder.error ? (
-          <div className="ax-exec-card border border-rose-500/30 bg-rose-950/30 text-sm text-rose-200">
-            {builder.error}
-          </div>
-        ) : null}
-
-        <div className="ax-rpt-layout">
+      <div className="ax-rpt-layout">
           <aside className="space-y-4">
             <ReportTemplateSelector
               templates={saved.templates}
@@ -196,7 +188,6 @@ export default function ReportBuilderPage() {
             />
           </div>
         </div>
-      </div>
 
       <SavedReportsDialog
         open={saveOpen}
@@ -220,6 +211,6 @@ export default function ReportBuilderPage() {
           setRenameId(null);
         }}
       />
-    </div>
+    </AnalyticsWorkspaceLayout>
   );
 }

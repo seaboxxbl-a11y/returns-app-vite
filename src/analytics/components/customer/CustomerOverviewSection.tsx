@@ -1,6 +1,6 @@
 import type { CustomerOverview } from "../../services/customer/customerIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -14,6 +14,7 @@ export default function CustomerOverviewSection({
 }: {
   overview: CustomerOverview;
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerDetail.overview;
 
   const items: Item[] = [

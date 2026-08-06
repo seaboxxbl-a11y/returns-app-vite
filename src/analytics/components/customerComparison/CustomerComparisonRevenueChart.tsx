@@ -10,12 +10,13 @@ import {
 } from "recharts";
 import type { CustomerComparisonBundle } from "../../services/customer/customerComparisonTypes";
 import { formatRs } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerComparisonRevenueChart({
   revenueChart: chart,
   chartSeries: series,
 }: Pick<CustomerComparisonBundle, "revenueChart" | "chartSeries">) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerComparison.chart;
 
   if (!chart.length || series.length < 2) {

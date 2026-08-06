@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import AnalyticsNav from "../components/AnalyticsNav";
+import AnalyticsWorkspaceLayout from "../components/AnalyticsWorkspaceLayout";
 import DryRunSummary from "../components/import/DryRunSummary";
 import EmptyImportState from "../components/import/EmptyImportState";
 import ImportCard, {
@@ -23,6 +23,7 @@ import ValidationSummary from "../components/import/ValidationSummary";
 import { ANALYTICS_IMPORT_MODES } from "../config/importModes";
 import { useImportEngine } from "../hooks/useImportEngine";
 import { useImportHistory } from "../hooks/useImportHistory";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import type { AnalyticsImportSourceType } from "../models/import";
 
 const SOURCES: AnalyticsImportSourceType[] = [
@@ -33,6 +34,7 @@ const SOURCES: AnalyticsImportSourceType[] = [
 ];
 
 export default function ImportCentrePage() {
+  const analyticsLabels = useAnalyticsLabels();
   const engine = useImportEngine();
   const history = useImportHistory();
   const [showHistory, setShowHistory] = useState(false);
@@ -112,31 +114,24 @@ export default function ImportCentrePage() {
   );
 
   return (
-    <div className="sbx-ops sbx-ops-wide sbx-fade-in">
-      <div className="sbx-ops-inner" style={{ maxWidth: "100rem" }}>
-        <div className="sbx-header sbx-card--static">
-          <div>
-            <AnalyticsNav />
-            <p className="sbx-eyebrow mt-3">Seaboxx Analytics</p>
-            <h1 className="sbx-title">Import Centre</h1>
-            <p className="sbx-subtitle">
-              Parse, analyse duplicates, then import safely into Analytics
-              collections only.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ImportToolbar
-              mode={engine.mode}
-              onModeChange={engine.setMode}
-              onRefresh={() => {
-                engine.reset();
-                void history.reload();
-              }}
-              onShowHistory={() => setShowHistory((v) => !v)}
-            />
-          </div>
-        </div>
-
+    <AnalyticsWorkspaceLayout
+      variant="light"
+      title={analyticsLabels.pages.importCentre.title}
+      subtitle={analyticsLabels.pages.importCentre.subtitle}
+      toolbar={
+        <ImportToolbar
+          mode={engine.mode}
+          onModeChange={engine.setMode}
+          onRefresh={() => {
+            engine.reset();
+            void history.reload();
+          }}
+          onShowHistory={() => setShowHistory((v) => !v)}
+        />
+      }
+    >
+      <div className="sbx-ops sbx-ops-wide sbx-fade-in ax-import-centre-body">
+        <div className="sbx-ops-inner" style={{ maxWidth: "100rem" }}>
         <div className="sbx-card">
           {hasPreview && (
             <div className="flex flex-wrap gap-2">
@@ -262,7 +257,8 @@ export default function ImportCentrePage() {
             onClose={() => engine.setShowSuccess(false)}
           />
         )}
+        </div>
       </div>
-    </div>
+    </AnalyticsWorkspaceLayout>
   );
 }

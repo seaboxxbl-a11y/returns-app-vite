@@ -22,7 +22,7 @@ import ExecutiveValidationPanel from "../components/executive/ExecutiveValidatio
 import ExecutiveMobileV2 from "../components/executive/mobile/ExecutiveMobileV2";
 import { useExecutiveDashboard } from "../hooks/useExecutiveDashboard";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import { exportAnalyticsResult } from "../services/analyticsExportService";
 import { clearFactsCache } from "../services/query/queryExecutor";
 import type { ExecutiveDashboardFilters } from "../services/executiveDashboardService";
@@ -43,6 +43,7 @@ function describeFilters(f: ExecutiveDashboardFilters): string {
 }
 
 export default function ExecutiveDashboardPage() {
+  const analyticsLabels = useAnalyticsLabels();
   const nav = useNavigate();
   const dash = useExecutiveDashboard();
   const isMobile = useIsMobile();

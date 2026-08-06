@@ -4,57 +4,58 @@
  */
 
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "../../i18n/LanguageProvider";
 import { usePlatformPermissions } from "../../platform/PlatformPermissionsContext";
 import type { PlatformPermissionName } from "../../utils/platformPermissions";
 
 const LINKS: {
   to: string;
-  label: string;
+  labelKey: string;
   permission: PlatformPermissionName;
 }[] = [
   {
     to: "/analytics/executive",
-    label: "Executive",
+    labelKey: "analytics.nav.executive",
     permission: "executiveDashboard",
   },
   {
     to: "/analytics/executive-sales",
-    label: "Sales Intel",
+    labelKey: "analytics.nav.salesIntel",
     permission: "executiveDashboard",
   },
   {
     to: "/analytics/customers",
-    label: "Customers",
+    labelKey: "analytics.nav.customers",
     permission: "analytics",
   },
   {
     to: "/analytics/customer-comparison",
-    label: "Customer Comparison",
+    labelKey: "analytics.nav.customerComparison",
     permission: "analytics",
   },
   {
     to: "/analytics/products",
-    label: "Products & Suppliers",
+    labelKey: "analytics.nav.products",
     permission: "analytics",
   },
   {
     to: "/analytics/import-centre",
-    label: "Import Centre",
+    labelKey: "analytics.nav.importCentre",
     permission: "analyticsImport",
   },
   {
     to: "/analytics/data-quality",
-    label: "Data Quality",
+    labelKey: "analytics.nav.dataQuality",
     permission: "analytics",
   },
   {
     to: "/analytics/comparison-studio",
-    label: "Comparison",
+    labelKey: "analytics.nav.comparison",
     permission: "comparisonStudio",
   },
   {
     to: "/analytics/reports",
-    label: "Reports",
+    labelKey: "analytics.nav.reports",
     permission: "reportBuilder",
   },
 ];
@@ -64,6 +65,7 @@ type Props = {
 };
 
 export default function AnalyticsNav({ compact = false }: Props) {
+  const { t } = useTranslation();
   const loc = useLocation();
   const { can, loading } = usePlatformPermissions();
 
@@ -79,23 +81,20 @@ export default function AnalyticsNav({ compact = false }: Props) {
           ? "ax-workspace-nav-scroll flex gap-1 overflow-x-auto pb-0.5"
           : "flex flex-wrap gap-1.5"
       }
+      aria-label="Analytics sections"
     >
-      {visible.map((l) => {
+      {visible.map((link) => {
         const active =
-          loc.pathname === l.to ||
-          (l.to !== "/analytics/executive" &&
-            loc.pathname.startsWith(l.to));
+          loc.pathname === link.to ||
+          (link.to !== "/analytics/executive" &&
+            loc.pathname.startsWith(link.to));
         return (
           <Link
-            key={l.to}
-            to={l.to}
-            className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition min-h-9 inline-flex items-center ${
-              active
-                ? "bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40"
-                : "bg-slate-800/80 text-slate-400 hover:bg-slate-700 hover:text-slate-200"
-            }`}
+            key={link.to}
+            to={link.to}
+            className={`ax-nav-pill${active ? " ax-nav-pill--active" : ""}`}
           >
-            {l.label}
+            {t(link.labelKey)}
           </Link>
         );
       })}

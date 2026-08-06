@@ -5,6 +5,7 @@
 
 import { Navigate, useLocation } from "react-router-dom";
 import RouteFallback from "../ui/components/RouteFallback";
+import { useTranslation } from "../i18n/LanguageProvider";
 import type { PlatformPermissionName } from "../utils/platformPermissions";
 import { usePlatformPermissions } from "./PlatformPermissionsContext";
 
@@ -26,11 +27,12 @@ export default function RequirePlatformPermission({
   permission,
   children,
 }: Props) {
+  const { t } = useTranslation();
   const { can, loading } = usePlatformPermissions();
   const location = useLocation();
 
   if (loading) {
-    return <RouteFallback label="Checking access…" />;
+    return <RouteFallback label={t("app.checkingAccess")} />;
   }
 
   const required = Array.isArray(permission) ? permission : [permission];

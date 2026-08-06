@@ -1,12 +1,13 @@
 import type { CustomerActivityRow } from "../../services/customer/customerIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerActivitySection({
   rows,
 }: {
   rows: CustomerActivityRow[];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerDetail.activity;
 
   if (!rows.length) {

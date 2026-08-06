@@ -22,6 +22,7 @@ import {
 } from "../utils/userRole";
 import { getSupplierLedgerPermissions } from "../services/permissionService";
 import { isUserAllowedToSignIn } from "../utils/userFilters";
+import { useTranslation } from "../i18n/LanguageProvider";
 
 type DashTab = "returns" | "payments" | "customs" | "pickup dedouanement";
 
@@ -38,6 +39,7 @@ function navClass(active: boolean): string {
 }
 
 export default function AppShell() {
+  const { t } = useTranslation();
   const location = useLocation();
   const { can, loading: permissionsLoading } = usePlatformPermissions();
   const [user, setUser] = useState<User | null>(auth.currentUser);
@@ -143,19 +145,19 @@ export default function AppShell() {
       <div className="sbx-ops-inner">
         {!isOnline && (
           <div className="sbx-banner sbx-banner--warn" role="status">
-            Offline mode – data will sync automatically
+            {t("app.offlineBanner")}
           </div>
         )}
 
         {accessDeniedBanner && (
           <div className="sbx-banner sbx-banner--warn" role="alert">
-            {accessDeniedBanner}
+            {t("app.accessDenied")}
             <button
               type="button"
               className="ml-3 underline text-sm"
               onClick={() => setAccessDeniedBanner(null)}
             >
-              Dismiss
+              {t("common.dismiss")}
             </button>
           </div>
         )}
@@ -168,7 +170,7 @@ export default function AppShell() {
                 className={() => navClass(opsTab === "returns")}
                 end
               >
-                Returns
+                {t("nav.returns")}
               </NavLink>
             )}
 
@@ -177,7 +179,7 @@ export default function AppShell() {
                 to="/payments"
                 className={() => navClass(opsTab === "payments")}
               >
-                Payments
+                {t("nav.payments")}
               </NavLink>
             )}
 
@@ -186,7 +188,7 @@ export default function AppShell() {
                 to="/deliveries-v3"
                 className={({ isActive }) => navClass(isActive)}
               >
-                {isMerchandising ? "Supermarket" : "Deliveries"}
+                {isMerchandising ? t("nav.supermarket") : t("nav.deliveries")}
               </NavLink>
             )}
 
@@ -199,7 +201,7 @@ export default function AppShell() {
                   )
                 }
               >
-                Supplier Ledger
+                {t("nav.supplierLedger")}
               </NavLink>
             )}
 
@@ -210,7 +212,7 @@ export default function AppShell() {
                   navClass(location.pathname.startsWith("/credit-control"))
                 }
               >
-                Credit Control
+                {t("nav.creditControl")}
               </NavLink>
             )}
 
@@ -219,7 +221,7 @@ export default function AppShell() {
                 to="/credit-control/import-centre"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Credit Import
+                {t("nav.creditImport")}
               </NavLink>
             )}
 
@@ -228,7 +230,7 @@ export default function AppShell() {
                 to="/executive-dashboard"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Executive
+                {t("nav.executive")}
               </NavLink>
             )}
 
@@ -242,7 +244,7 @@ export default function AppShell() {
                   )
                 }
               >
-                Analytics
+                {t("nav.analytics")}
               </NavLink>
             )}
 
@@ -251,7 +253,7 @@ export default function AppShell() {
                 to="/analytics/comparison-studio"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Comparison Studio
+                {t("nav.comparisonStudio")}
               </NavLink>
             )}
 
@@ -260,7 +262,7 @@ export default function AppShell() {
                 to="/analytics/import-centre"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Import Centre
+                {t("nav.importCentre")}
               </NavLink>
             )}
 
@@ -271,7 +273,7 @@ export default function AppShell() {
                   navClass(location.pathname.startsWith("/customer-360"))
                 }
               >
-                Customer 360
+                {t("nav.customer360")}
               </NavLink>
             )}
 
@@ -280,7 +282,7 @@ export default function AppShell() {
                 to="/notifications"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Notification Centre
+                {t("nav.notificationCentre")}
               </NavLink>
             )}
 
@@ -289,7 +291,7 @@ export default function AppShell() {
                 to="/audit"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Audit Trail
+                {t("nav.auditTrail")}
               </NavLink>
             )}
 
@@ -298,7 +300,7 @@ export default function AppShell() {
                 to="/activity"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Activity
+                {t("common.activity")}
               </NavLink>
             )}
 
@@ -307,7 +309,7 @@ export default function AppShell() {
                 to="/dashboard"
                 className={({ isActive }) => navClass(isActive)}
               >
-                Delivery dashboard
+                {t("nav.deliveryDashboard")}
               </NavLink>
             )}
 
@@ -316,7 +318,7 @@ export default function AppShell() {
                 to="/customs"
                 className={() => navClass(opsTab === "customs")}
               >
-                Customs
+                {t("nav.customs")}
               </NavLink>
             )}
 
@@ -327,9 +329,16 @@ export default function AppShell() {
                   navClass(opsTab === "pickup dedouanement")
                 }
               >
-                Pickup / Dedouanement
+                {t("nav.pickupDedouanement")}
               </NavLink>
             )}
+
+            <NavLink
+              to="/settings"
+              className={({ isActive }) => navClass(isActive)}
+            >
+              {t("nav.settings")}
+            </NavLink>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:items-center sm:justify-end w-full md:w-auto shrink-0">
@@ -342,7 +351,7 @@ export default function AppShell() {
               role="status"
             >
               <span className="sbx-chip-dot" aria-hidden />
-              {isOnline ? "Online" : "Offline"}
+              {isOnline ? t("common.online") : t("common.offline")}
             </span>
 
             <button
@@ -352,7 +361,7 @@ export default function AppShell() {
               }}
               className="sbx-btn sbx-btn--primary"
             >
-              Refresh App
+              {t("app.refreshApp")}
             </button>
 
             <button
@@ -364,7 +373,7 @@ export default function AppShell() {
               }}
               className="sbx-btn sbx-btn--danger"
             >
-              Logout
+              {t("app.logout")}
             </button>
           </div>
         </header>

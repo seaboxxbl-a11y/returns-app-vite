@@ -9,6 +9,7 @@ import {
 } from "firebase/auth";
 import { auth } from "../firebase/firebaseConfig";
 import { ensureSeaboxxGoogleUser } from "../firebase/provisionGoogleUser";
+import { useTranslation } from "../i18n/LanguageProvider";
 
 function GoogleMark({ className = "" }: { className?: string }) {
   return (
@@ -39,6 +40,7 @@ function GoogleMark({ className = "" }: { className?: string }) {
 }
 
 export default function Login() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
@@ -50,7 +52,7 @@ export default function Login() {
   const handleSendPasswordReset = async () => {
     const addr = email.trim();
     if (!addr) {
-      setError("Enter your email above, then click “Set password (email link)”.");
+      setError(t("auth.enterEmailForReset"));
       return;
     }
     setError(null);
@@ -58,9 +60,7 @@ export default function Login() {
     setResetLoading(true);
     try {
       await sendPasswordResetEmail(auth, addr);
-      setResetMessage(
-        "If an account exists for this email, we sent a link to set or reset your password. Check your inbox (same account as Google sign-in)."
-      );
+      setResetMessage(t("auth.resetSent"));
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Could not send reset email.";
@@ -120,10 +120,8 @@ export default function Login() {
               decoding="async"
             />
             <p className="sbx-eyebrow mb-2">Seaboxx Platform</p>
-            <h1 className="sbx-title text-center">
-              Welcome to Seaboxx Operations
-            </h1>
-            <p className="sbx-subtitle">Sign in to continue</p>
+            <h1 className="sbx-title text-center">{t("auth.welcome")}</h1>
+            <p className="sbx-subtitle">{t("auth.signIn")}</p>
           </div>
 
           {error && (
@@ -138,7 +136,7 @@ export default function Login() {
                 htmlFor="login-email"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Email
+                {t("auth.email")}
               </label>
               <input
                 id="login-email"
@@ -156,7 +154,7 @@ export default function Login() {
                 htmlFor="login-password"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Password
+                {t("auth.password")}
               </label>
               <input
                 id="login-password"
@@ -174,7 +172,7 @@ export default function Login() {
               disabled={emailLoading || googleLoading}
               className="sbx-btn sbx-btn--primary w-full min-h-11 text-sm"
             >
-              {emailLoading ? "Signing in…" : "Login"}
+              {emailLoading ? t("auth.signingIn") : t("auth.login")}
             </button>
             <button
               type="button"
@@ -182,7 +180,7 @@ export default function Login() {
               onClick={() => void handleSendPasswordReset()}
               className="sbx-btn sbx-btn--secondary w-full"
             >
-              {resetLoading ? "Sending…" : "Set password (email link)"}
+              {resetLoading ? t("auth.sending") : t("auth.setPassword")}
             </button>
             {resetMessage && (
               <div className="sbx-banner sbx-banner--success text-left text-xs">
@@ -196,7 +194,7 @@ export default function Login() {
               <div className="w-full border-t border-slate-200" />
             </div>
             <div className="relative flex justify-center text-xs font-medium uppercase tracking-wide text-slate-400">
-              <span className="bg-white px-3">or</span>
+              <span className="bg-white px-3">{t("auth.or")}</span>
             </div>
           </div>
 
@@ -207,11 +205,11 @@ export default function Login() {
             className="sbx-btn sbx-btn--secondary flex w-full items-center justify-center gap-3 min-h-11"
           >
             <GoogleMark className="h-5 w-5 shrink-0" />
-            {googleLoading ? "Connecting…" : "Continue with Google"}
+            {googleLoading ? t("auth.connecting") : t("auth.loginGoogle")}
           </button>
 
           <p className="mt-8 text-center text-xs text-slate-500">
-            Seaboxx Ltd. — secure access for operations staff only.
+            {t("auth.footer")}
           </p>
         </div>
       </div>

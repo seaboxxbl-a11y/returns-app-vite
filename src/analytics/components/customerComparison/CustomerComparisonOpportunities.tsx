@@ -1,5 +1,5 @@
 import type { CustomerComparisonOpportunity } from "../../services/customer/customerComparisonTypes";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerComparisonOpportunities({
   rows,
@@ -8,6 +8,7 @@ export default function CustomerComparisonOpportunities({
   rows: CustomerComparisonOpportunity[];
   customerA: string;
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerComparison.opportunities;
 
   if (!rows.length) {

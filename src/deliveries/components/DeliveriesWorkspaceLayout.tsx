@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "../../i18n/LanguageProvider";
 import "../deliveries-workspace.css";
 
 type Props = {
@@ -15,18 +16,20 @@ export default function DeliveriesWorkspaceLayout({
   toolbar,
   children,
 }: Props) {
+  const { t } = useTranslation();
+
   return (
     <div className="dlv-workspace" data-deliveries-workspace>
       <div className="dlv-workspace-inner">
         <header>
           <div className="dlv-workspace-header-top">
             <Link to="/returns" className="dlv-workspace-back">
-              ← Back to Dashboard
+              ← {t("deliveries.backToDashboard")}
             </Link>
             {toolbar}
           </div>
           <div>
-            <p className="dlv-workspace-eyebrow">Logistics</p>
+            <p className="dlv-workspace-eyebrow">{t("deliveries.moduleName")}</p>
             <h1 className="dlv-workspace-title">{title}</h1>
             {subtitle ? (
               <p className="dlv-workspace-subtitle">{subtitle}</p>

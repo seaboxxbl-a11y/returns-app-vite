@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "firebase/auth";
 import { onAuthStateChanged } from "firebase/auth";
@@ -35,7 +35,7 @@ import {
 } from "../utils/offlineQueueSync";
 import RouteFallback from "../ui/components/RouteFallback";
 import { usePlatformPermissions } from "../platform/PlatformPermissionsContext";
-import { ACCESS_DENIED_MESSAGE } from "../platform/RequirePlatformPermission";
+import { useTranslation } from "../i18n/LanguageProvider";
 
 type DashTab = "returns" | "payments" | "customs" | "pickup dedouanement";
 
@@ -46,11 +46,32 @@ function tabFromPath(pathname: string): DashTab {
   return "returns";
 }
 
+function scrollDashboardToTop(): void {
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  document.scrollingElement?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+}
+
+/** After tab content paints, align the module heading with the top of the viewport. */
+function scrollModuleHeadingIntoView(): void {
+  const heading = document.querySelector(".sbx-shell-content h2");
+  if (!heading) return;
+  heading.scrollIntoView({ block: "start", behavior: "instant" });
+}
+
 export default function Dashboard() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { can, loading: permissionsLoading } = usePlatformPermissions();
   const activeTab = tabFromPath(location.pathname);
+
+  useLayoutEffect(() => {
+    scrollDashboardToTop();
+  }, [location.pathname]);
+
+  useEffect(() => {
+    scrollModuleHeadingIntoView();
+  }, [location.pathname]);
 
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<string | null>(null);
@@ -328,7 +349,7 @@ export default function Dashboard() {
       <div className="min-h-screen flex items-center justify-center bg-slate-100">
         <div className="bg-white p-10 rounded-2xl shadow-xl text-center">
           <h1 className="text-2xl font-bold mb-4">
-            Seaboxx Operations
+            {t("dashboard.operations")}
           </h1>
 
           <button
@@ -336,7 +357,7 @@ export default function Dashboard() {
             onClick={() => void signInWithGoogle()}
             className="bg-blue-600 text-white px-6 py-2 rounded-lg"
           >
-            Login with Google
+            {t("dashboard.loginGoogle")}
           </button>
         </div>
       </div>
@@ -344,7 +365,7 @@ export default function Dashboard() {
   }
 
   if (role === null) {
-    return <RouteFallback label="Loading workspace…" />;
+    return <RouteFallback label={t("app.loadingWorkspace")} />;
   }
 
   if (isCimPortalRole(role ?? "")) {
@@ -352,8 +373,8 @@ export default function Dashboard() {
       <div>
         <div className="mb-4">
           <p className="sbx-eyebrow">Seaboxx</p>
-          <h1 className="sbx-title">CIM portal</h1>
-          <p className="sbx-subtitle">Completed deliveries sent to CIM</p>
+          <h1 className="sbx-title">{t("dashboard.cimPortal")}</h1>
+          <p className="sbx-subtitle">{t("dashboard.cimSubtitle")}</p>
         </div>
         <CimDeliveriesPortal user={user} />
       </div>
@@ -366,10 +387,10 @@ export default function Dashboard() {
         {isMerchandising && canDeliveries && (
           <div className="sbx-card text-center">
             <p className="mb-4 text-sm text-slate-600">
-              Supermarket deliveries use the dedicated Deliveries V3 page.
+              {t("dashboard.supermarketHint")}
             </p>
             <Link to="/deliveries-v3" className="sbx-btn sbx-btn--primary">
-              Open Supermarket
+              {t("dashboard.openSupermarket")}
             </Link>
           </div>
         )}
@@ -410,10 +431,10 @@ export default function Dashboard() {
             (activeTab === "pickup dedouanement" && !allowDedouanement)) && (
             <div className="sbx-card" role="alert">
               <p className="text-sm font-semibold text-slate-800">
-                {ACCESS_DENIED_MESSAGE}
+                {t("app.accessDenied")}
               </p>
               <p className="mt-1 text-sm text-slate-600">
-                You do not have permission to view this section.
+                {t("app.noPermissionSection")}
               </p>
             </div>
           )}

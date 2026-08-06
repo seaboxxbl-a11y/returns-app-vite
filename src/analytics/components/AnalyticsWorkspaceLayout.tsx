@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AnalyticsDrilldownProvider } from "../context/AnalyticsDrilldownContext";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import AnalyticsSavedViewsBar from "./interactive/AnalyticsSavedViewsBar";
 import AnalyticsNav from "./AnalyticsNav";
 import "../components/executive/executive.css";
@@ -36,6 +36,7 @@ export default function AnalyticsWorkspaceLayout({
   showSavedViews = true,
   className = "",
 }: Props) {
+  const analyticsLabels = useAnalyticsLabels();
   return (
     <AnalyticsDrilldownProvider>
     <div

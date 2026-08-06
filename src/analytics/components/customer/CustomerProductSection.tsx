@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { CustomerProductRow } from "../../services/customer/customerIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
 import CustomerTrendBadge from "./CustomerTrendBadge";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 type SortKey = "product" | "revenue" | "quantity" | "marginPercent" | "trend";
 
@@ -11,6 +11,7 @@ export default function CustomerProductSection({
 }: {
   rows: CustomerProductRow[];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerDetail.products;
   const [sortKey, setSortKey] = useState<SortKey>("revenue");
   const [sortAsc, setSortAsc] = useState(false);

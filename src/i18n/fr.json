@@ -1,0 +1,366 @@
+{
+  "common": {
+    "search": "Rechercher",
+    "export": "Exporter",
+    "refresh": "Actualiser",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "close": "Fermer",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "loading": "Chargement…",
+    "dismiss": "Ignorer",
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "customer": "Client",
+    "supplier": "Fournisseur",
+    "invoice": "Facture",
+    "driver": "Livreur",
+    "status": "Statut",
+    "all": "Tous",
+    "none": "Aucun",
+    "yes": "Oui",
+    "no": "Non",
+    "back": "Retour",
+    "settings": "Paramètres",
+    "notifications": "Notifications",
+    "activity": "Activité",
+    "comingSoon": "Bientôt disponible"
+  },
+  "status": {
+    "pending": "En attente",
+    "delivered": "Livré",
+    "failed": "Échec",
+    "inProgress": "En cours",
+    "new": "Nouveau",
+    "ready": "Prêt",
+    "signed": "Signé",
+    "completed": "Terminé"
+  },
+  "app": {
+    "starting": "Démarrage de Seaboxx…",
+    "checkingAccess": "Vérification des accès…",
+    "loadingWorkspace": "Chargement de l'espace de travail…",
+    "accessDenied": "Accès refusé",
+    "noPermissionSection": "Vous n'avez pas la permission d'accéder à cette section.",
+    "offlineBanner": "Mode hors ligne — synchronisation automatique des données",
+    "refreshApp": "Actualiser l'application",
+    "logout": "Déconnexion"
+  },
+  "auth": {
+    "welcome": "Bienvenue sur Seaboxx Operations",
+    "signIn": "Connectez-vous pour continuer",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "login": "Connexion",
+    "loginGoogle": "Continuer avec Google",
+    "setPassword": "Définir le mot de passe (lien par e-mail)",
+    "signingIn": "Connexion…",
+    "sending": "Envoi…",
+    "connecting": "Connexion…",
+    "or": "ou",
+    "footer": "Seaboxx Ltd. — accès réservé au personnel des opérations.",
+    "enterEmailForReset": "Saisissez votre e-mail ci-dessus, puis cliquez sur « Définir le mot de passe ».",
+    "resetSent": "Si un compte existe pour cet e-mail, nous avons envoyé un lien pour définir ou réinitialiser votre mot de passe."
+  },
+  "nav": {
+    "returns": "Retours",
+    "payments": "Paiements",
+    "deliveries": "Livraisons",
+    "supermarket": "Supermarché",
+    "supplierLedger": "Grand livre fournisseurs",
+    "creditControl": "Crédit client",
+    "creditImport": "Import crédit",
+    "executive": "Direction",
+    "analytics": "Analytique",
+    "comparisonStudio": "Studio de comparaison",
+    "importCentre": "Centre d'import",
+    "customer360": "Client 360",
+    "notificationCentre": "Centre de notifications",
+    "auditTrail": "Piste d'audit",
+    "deliveryDashboard": "Tableau de bord livraisons",
+    "customs": "Douane",
+    "pickupDedouanement": "Enlèvement / Dédouanement",
+    "settings": "Paramètres"
+  },
+  "dashboard": {
+    "operations": "Seaboxx Operations",
+    "cimPortal": "Portail CIM",
+    "cimSubtitle": "Livraisons terminées envoyées au CIM",
+    "supermarketHint": "Les livraisons supermarché utilisent la page Livraisons V3.",
+    "openSupermarket": "Ouvrir Supermarché",
+    "loginGoogle": "Connexion avec Google"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Gérez vos préférences Seaboxx.",
+    "language": "Langue",
+    "languageHint": "Les modifications s'appliquent instantanément dans toute l'application.",
+    "theme": "Thème",
+    "themeHint": "Bientôt disponible",
+    "notifications": "Notifications",
+    "notificationsHint": "Bientôt disponible",
+    "dateFormat": "Format de date",
+    "dateFormatHint": "Bientôt disponible",
+    "currency": "Devise",
+    "currencyHint": "Bientôt disponible",
+    "profile": "Profil",
+    "profileHint": "Bientôt disponible",
+    "saved": "Préférence de langue enregistrée."
+  },
+  "deliveries": {
+    "moduleName": "Logistique",
+    "title": "Espace Livraisons",
+    "subtitle": "Téléverser, signer et suivre les livraisons supermarché et tournées",
+    "backToDashboard": "Retour au tableau de bord",
+    "uploadPdf": "Téléverser PDF",
+    "normalDelivery": "Livraison normale",
+    "logidisDelivery": "Livraison Logidis",
+    "sendToCim": "Envoyer au CIM",
+    "uploading": "Téléversement…",
+    "searchPlaceholder": "Rechercher facture ou client…",
+    "allDrivers": "Tous les livreurs",
+    "allRegions": "Toutes les régions",
+    "allStatuses": "Tous les statuts",
+    "selectRoute": "Veuillez sélectionner une tournée (région) pour voir les livraisons.",
+    "noMatch": "Aucune livraison ne correspond aux filtres actuels.",
+    "filterByDate": "Filtrer par date",
+    "driverFilter": "Filtre livreur",
+    "regionFilter": "Filtre région",
+    "statusFilter": "Filtre statut",
+    "card": {
+      "address": "Adresse",
+      "vehicle": "Véhicule",
+      "region": "Région",
+      "priority": "Priorité",
+      "window": "Créneau",
+      "prep": "Préparation",
+      "signature": "Signature",
+      "collection": "Encaissement",
+      "notes": "Notes"
+    },
+    "sidebar": {
+      "today": "Livraisons du jour",
+      "pending": "En attente",
+      "inProgress": "En cours",
+      "delivered": "Livré",
+      "failed": "Échec",
+      "scheduled": "Planifié",
+      "drivers": "Livreurs",
+      "routes": "Tournées",
+      "pod": "Preuve de livraison",
+      "analytics": "Analytique livraisons"
+    },
+    "driversPlaceholder": "Liste des livreurs — bientôt disponible. Utilisez les filtres région et livreur en attendant.",
+    "routesPlaceholder": "Planification des tournées — bientôt disponible. Sélectionnez une région pour voir les livraisons."
+  },
+  "analytics": {
+    "moduleName": "Analytique",
+    "backToDashboard": "Retour au tableau de bord",
+    "filters": "Filtres",
+    "filtersTitle": "Filtres du tableau de bord",
+    "showFilters": "Afficher les filtres",
+    "hideFilters": "Masquer les filtres",
+    "applyFilters": "Appliquer les filtres",
+    "clearFilters": "Effacer les filtres",
+    "close": "Fermer",
+    "sections": {
+      "kpis": "Indicateurs clés",
+      "charts": "Graphiques",
+      "tables": "Tableaux"
+    },
+    "nav": {
+      "executive": "Direction",
+      "salesIntel": "Intel. commerciale",
+      "customers": "Clients",
+      "customerComparison": "Comparaison clients",
+      "products": "Produits et fournisseurs",
+      "importCentre": "Centre d'import",
+      "dataQuality": "Qualité des données",
+      "comparison": "Comparaison",
+      "reports": "Rapports"
+    },
+    "pages": {
+      "executive": {
+        "title": "Tableau de bord direction",
+        "subtitle": "Propulsé par le moteur analytique universel — avoirs signés automatiquement."
+      },
+      "customers": {
+        "title": "Analyse clients",
+        "subtitle": "Performance et tendances clients à partir des faits de vente importés."
+      },
+      "customerDetail": {
+        "title": "Intelligence client",
+        "backToCustomers": "Retour à l'analyse clients"
+      },
+      "products": {
+        "title": "Produits et fournisseurs",
+        "subtitle": "Analyse produits, fournisseurs, marques et collections."
+      },
+      "dataQuality": {
+        "title": "Qualité des données",
+        "subtitle": "Contrôles en lecture seule — aucune donnée n'est modifiée."
+      },
+      "importCentre": {
+        "title": "Centre d'import",
+        "subtitle": "Analyser les doublons puis importer en toute sécurité dans Analytique uniquement."
+      },
+      "comparison": {
+        "title": "Studio de comparaison",
+        "subtitle": "Comparaisons guidées — périodes, KPI et dimensions."
+      },
+      "reports": {
+        "title": "Générateur de rapports",
+        "subtitle": "Rapports d'entreprise à partir des données Analytique."
+      },
+      "insights": {
+        "title": "Seaboxx Insights",
+        "subtitle": "Assistant BI — les questions deviennent des requêtes moteur."
+      },
+      "customerComparison": {
+        "title": "Comparaison clients",
+        "subtitle": "Comparez les clients côte à côte pour les entretiens commerciaux."
+      },
+      "executiveSales": {
+        "title": "Intelligence commerciale direction",
+        "subtitle": "Qu'est-ce qui requiert mon attention aujourd'hui ?"
+      }
+    },
+    "customerDetail": {
+      "overview": {
+        "customerName": "Nom du client",
+        "customerCode": "Code client",
+        "customerType": "Type de client",
+        "salesRep": "Représentant commercial",
+        "firstPurchase": "Premier achat",
+        "lastPurchase": "Dernier achat",
+        "totalPurchases": "Total des achats",
+        "totalRevenue": "Chiffre d'affaires total",
+        "totalMargin": "Marge totale",
+        "avgMargin": "Marge moyenne %",
+        "avgOrder": "Panier moyen",
+        "avgMonthly": "Dépense mensuelle moyenne"
+      },
+      "trend": {
+        "granularity": "Période de tendance",
+        "monthly": "Mensuel",
+        "weekly": "Hebdomadaire",
+        "yearly": "Annuel",
+        "revenue": "Chiffre d'affaires",
+        "empty": "Aucune tendance d'achat pour les filtres sélectionnés."
+      },
+      "sections": {
+        "overview": "Vue d'ensemble client",
+        "purchaseTrend": "Tendance d'achat",
+        "yearComparison": "Comparaison annuelle",
+        "products": "Produits principaux",
+        "collections": "Performance collections",
+        "lostProducts": "Produits perdus",
+        "activity": "Activité client",
+        "insights": "Insights commerciaux"
+      },
+      "products": {
+        "product": "Produit",
+        "revenue": "Chiffre d'affaires",
+        "quantity": "Quantité",
+        "margin": "Marge %",
+        "trend": "Tendance",
+        "empty": "Aucun achat produit sur la période sélectionnée."
+      },
+      "collections": {
+        "collection": "Collection",
+        "revenue": "Chiffre d'affaires",
+        "share": "Part",
+        "trend": "Tendance",
+        "empty": "Aucune donnée collection pour la période sélectionnée."
+      },
+      "lostProducts": {
+        "product": "Produit",
+        "lastPurchase": "Dernier achat",
+        "revenueLost": "CA perdu",
+        "qtyPrevious": "Qté achetée auparavant",
+        "empty": "Aucun produit perdu détecté sur cette période."
+      },
+      "activity": {
+        "empty": "Aucun achat récent pour les filtres sélectionnés."
+      }
+    },
+    "customerComparison": {
+      "selector": {
+        "customerA": "Client A",
+        "pickCustomer": "Sélectionner un client…",
+        "compareWith": "Comparer avec",
+        "modeCustomers": "Clients",
+        "modeSegment": "Segment",
+        "compareCustomers": "Clients à comparer",
+        "multiHint": "Maintenez Ctrl/Cmd pour sélectionner plusieurs.",
+        "segment": "Segment client",
+        "pickSegment": "Sélectionner un segment…",
+        "compare": "Comparer",
+        "comparing": "Comparaison…"
+      },
+      "sections": {
+        "cards": "Vue d'ensemble",
+        "chart": "Comparaison CA",
+        "products": "Comparaison produits",
+        "collections": "Comparaison collections",
+        "behaviour": "Comportement d'achat",
+        "opportunities": "Opportunités perdues",
+        "insights": "Résumé tendance"
+      },
+      "cards": {
+        "revenue": "Chiffre d'affaires",
+        "margin": "Marge",
+        "marginPct": "Marge %",
+        "orders": "Commandes",
+        "avgOrder": "Commande moyenne",
+        "firstPurchase": "Premier achat",
+        "lastPurchase": "Dernier achat",
+        "segment": "segment",
+        "empty": "Sélectionnez des clients et cliquez sur Comparer."
+      },
+      "chart": {
+        "empty": "Lancez une comparaison pour voir le CA mensuel superposé."
+      },
+      "products": {
+        "product": "Produit",
+        "qty": "Qté",
+        "difference": "Écart",
+        "empty": "Aucune donnée produit commune."
+      },
+      "collections": {
+        "collection": "Collection",
+        "difference": "Écart",
+        "empty": "Aucune donnée collection à comparer."
+      },
+      "behaviour": {
+        "interval": "Intervalle moyen entre commandes",
+        "ordersPerMonth": "Commandes par mois",
+        "avgBasket": "Panier moyen",
+        "avgMargin": "Marge moyenne",
+        "largestInvoice": "Plus grande facture",
+        "smallestInvoice": "Plus petite facture",
+        "empty": "Aucune donnée de comportement."
+      },
+      "opportunities": {
+        "alsoBuys": "Également acheté par",
+        "doesNotBuy": "n'achète pas ce produit.",
+        "empty": "Aucune opportunité de vente croisée détectée."
+      }
+    },
+    "executiveSales": {
+      "sections": {
+        "scoreboard": "Tableau de bord exécutif",
+        "growers": "Plus fortes croissances",
+        "declines": "Plus fortes baisses",
+        "productMovement": "Mouvement produits",
+        "collections": "Performance collections",
+        "visits": "Clients à visiter",
+        "opportunities": "Opportunités",
+        "timeline": "Chronologie direction",
+        "heatmap": "Carte thermique clients"
+      }
+    }
+  }
+}

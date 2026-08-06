@@ -14,7 +14,7 @@ import ExecutiveKPICards from "../components/executive/ExecutiveKPICards";
 import ExecutiveLoading from "../components/executive/ExecutiveLoading";
 import ExecutiveError from "../components/executive/ExecutiveError";
 import ExecutiveValidationPanel from "../components/executive/ExecutiveValidationPanel";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import {
   loadDimensionAnalysis,
   type AnalysisBundle,
@@ -28,6 +28,7 @@ const DEFAULT: ExecutiveDashboardFilters = {
 };
 
 export default function CustomersPage() {
+  const analyticsLabels = useAnalyticsLabels();
   const [draft, setDraft] = useState(DEFAULT);
   const [applied, setApplied] = useState(DEFAULT);
   const [data, setData] = useState<AnalysisBundle | null>(null);

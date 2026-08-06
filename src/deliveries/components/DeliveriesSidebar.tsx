@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { useTranslation } from "../../i18n/LanguageProvider";
 import type { SidebarViewId } from "../types/deliveryV3";
 
 export type SidebarItem = {
@@ -6,19 +8,6 @@ export type SidebarItem = {
   count?: number;
 };
 
-const ITEMS: { id: SidebarViewId; label: string }[] = [
-  { id: "today", label: "Today's deliveries" },
-  { id: "pending", label: "Pending" },
-  { id: "in_progress", label: "In Progress" },
-  { id: "delivered", label: "Delivered" },
-  { id: "failed", label: "Failed" },
-  { id: "scheduled", label: "Scheduled" },
-  { id: "drivers", label: "Drivers" },
-  { id: "routes", label: "Routes" },
-  { id: "pod", label: "Proof of Delivery" },
-  { id: "analytics", label: "Delivery Analytics" },
-];
-
 type Props = {
   active: SidebarViewId;
   onChange: (id: SidebarViewId) => void;
@@ -26,9 +15,27 @@ type Props = {
 };
 
 export default function DeliveriesSidebar({ active, onChange, counts }: Props) {
+  const { t } = useTranslation();
+
+  const items = useMemo(
+    (): { id: SidebarViewId; label: string }[] => [
+      { id: "today", label: t("deliveries.sidebar.today") },
+      { id: "pending", label: t("deliveries.sidebar.pending") },
+      { id: "in_progress", label: t("deliveries.sidebar.inProgress") },
+      { id: "delivered", label: t("deliveries.sidebar.delivered") },
+      { id: "failed", label: t("deliveries.sidebar.failed") },
+      { id: "scheduled", label: t("deliveries.sidebar.scheduled") },
+      { id: "drivers", label: t("deliveries.sidebar.drivers") },
+      { id: "routes", label: t("deliveries.sidebar.routes") },
+      { id: "pod", label: t("deliveries.sidebar.pod") },
+      { id: "analytics", label: t("deliveries.sidebar.analytics") },
+    ],
+    [t]
+  );
+
   return (
     <nav className="dlv-sidebar" aria-label="Deliveries views">
-      {ITEMS.map((item) => (
+      {items.map((item) => (
         <button
           key={item.id}
           type="button"
@@ -47,5 +54,3 @@ export default function DeliveriesSidebar({ active, onChange, counts }: Props) {
     </nav>
   );
 }
-
-export { ITEMS as SIDEBAR_ITEMS };

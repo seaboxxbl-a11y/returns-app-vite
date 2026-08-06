@@ -8,7 +8,7 @@ import type {
   ExecutiveDashboardFilters,
   ExecutiveFilterOptions,
 } from "../services/executiveDashboardService";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import { useIsMobile } from "../hooks/useIsMobile";
 import ExecutiveFilterPanel from "./executive/ExecutiveFilterPanel";
 import {
@@ -49,6 +49,7 @@ export default function AnalyticsFilterDrawer({
   onClear,
   options,
 }: Props) {
+  const analyticsLabels = useAnalyticsLabels();
   const [open, setOpen] = useState(false);
   const [favorites, setFavorites] = useState<FavoriteFilter[]>(() =>
     listFavoriteFilters()

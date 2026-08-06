@@ -19,7 +19,7 @@ import "../components/customer/customerDetail.css";
 import ExecutiveFilterBar from "../components/executive/ExecutiveFilterBar";
 import ExecutiveLoading from "../components/executive/ExecutiveLoading";
 import ExecutiveError from "../components/executive/ExecutiveError";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import { loadCustomerComparison } from "../services/customer/customerComparisonService";
 import type { CustomerComparisonBundle } from "../services/customer/customerComparisonTypes";
 import type { CustomerComparisonSelection } from "../services/customer/customerComparisonTypes";
@@ -43,6 +43,7 @@ const EMPTY_SELECTION: CustomerComparisonSelection = {
 };
 
 export default function CustomerComparisonPage() {
+  const analyticsLabels = useAnalyticsLabels();
   const pageLabels = analyticsLabels.pages.customerComparison;
   const sectionLabels = analyticsLabels.customerComparison.sections;
 

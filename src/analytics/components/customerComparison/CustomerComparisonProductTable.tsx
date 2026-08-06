@@ -3,7 +3,7 @@ import type {
   CustomerComparisonProductRow,
 } from "../../services/customer/customerComparisonTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerComparisonProductTable({
   rows,
@@ -12,6 +12,7 @@ export default function CustomerComparisonProductTable({
   rows: CustomerComparisonProductRow[];
   series: CustomerComparisonBundle["chartSeries"];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerComparison.products;
 
   if (!rows.length) {

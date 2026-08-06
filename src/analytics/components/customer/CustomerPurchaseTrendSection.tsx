@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import type { CustomerTrendPoint } from "../../services/customer/customerIntelligenceTypes";
 import { formatRs } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 type Granularity = "monthly" | "weekly" | "yearly";
 
@@ -25,6 +25,7 @@ export default function CustomerPurchaseTrendSection({
   weekly,
   yearly,
 }: Props) {
+  const analyticsLabels = useAnalyticsLabels();
   const [granularity, setGranularity] = useState<Granularity>("monthly");
   const l = analyticsLabels.customerDetail.trend;
 

@@ -12,7 +12,7 @@ import ExecutiveKPICards from "../components/executive/ExecutiveKPICards";
 import ExecutiveLoading from "../components/executive/ExecutiveLoading";
 import ExecutiveError from "../components/executive/ExecutiveError";
 import ExecutiveValidationPanel from "../components/executive/ExecutiveValidationPanel";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import {
   loadDimensionAnalysis,
   type AnalysisBundle,
@@ -28,6 +28,7 @@ const DEFAULT: ExecutiveDashboardFilters = {
 type Tab = "product" | "supplier" | "brand" | "collection";
 
 export default function ProductsPage() {
+  const analyticsLabels = useAnalyticsLabels();
   const [tab, setTab] = useState<Tab>("product");
   const [draft, setDraft] = useState(DEFAULT);
   const [applied, setApplied] = useState(DEFAULT);

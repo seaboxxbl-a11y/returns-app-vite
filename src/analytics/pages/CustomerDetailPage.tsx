@@ -20,7 +20,7 @@ import "../components/customer/customerDetail.css";
 import ExecutiveFilterBar from "../components/executive/ExecutiveFilterBar";
 import ExecutiveLoading from "../components/executive/ExecutiveLoading";
 import ExecutiveError from "../components/executive/ExecutiveError";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import {
   loadCustomerIntelligence,
 } from "../services/customer/customerIntelligenceService";
@@ -33,6 +33,7 @@ const DEFAULT: ExecutiveDashboardFilters = {
 };
 
 export default function CustomerDetailPage() {
+  const analyticsLabels = useAnalyticsLabels();
   const { customerId = "" } = useParams();
   const [params] = useSearchParams();
   const name = params.get("name") || decodeURIComponent(customerId);

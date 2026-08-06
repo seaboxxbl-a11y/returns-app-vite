@@ -19,7 +19,7 @@ import "../components/executiveSales/executiveSales.css";
 import ExecutiveFilterBar from "../components/executive/ExecutiveFilterBar";
 import ExecutiveLoading from "../components/executive/ExecutiveLoading";
 import ExecutiveError from "../components/executive/ExecutiveError";
-import { analyticsLabels } from "../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../labels/useAnalyticsLabels";
 import { loadExecutiveSalesIntelligence } from "../services/executive/executiveSalesIntelligenceService";
 import type { ExecutiveSalesIntelligenceBundle } from "../services/executive/executiveSalesIntelligenceTypes";
 import type { ExecutiveDashboardFilters } from "../services/executiveDashboardService";
@@ -30,6 +30,7 @@ const DEFAULT: ExecutiveDashboardFilters = {
 };
 
 export default function ExecutiveSalesIntelligencePage() {
+  const analyticsLabels = useAnalyticsLabels();
   const pageLabels = analyticsLabels.pages.executiveSales;
   const sections = analyticsLabels.executiveSales.sections;
 

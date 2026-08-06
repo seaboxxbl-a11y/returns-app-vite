@@ -1,13 +1,14 @@
 import type { CustomerCollectionRow } from "../../services/customer/customerIntelligenceTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
 import CustomerTrendBadge from "./CustomerTrendBadge";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 export default function CustomerCollectionSection({
   rows,
 }: {
   rows: CustomerCollectionRow[];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerDetail.collections;
 
   if (!rows.length) {

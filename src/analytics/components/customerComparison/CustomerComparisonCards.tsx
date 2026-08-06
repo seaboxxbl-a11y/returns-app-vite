@@ -1,6 +1,6 @@
 import type { CustomerComparisonCard } from "../../services/customer/customerComparisonTypes";
 import { formatAnalyticsValue } from "../../utils/formatAnalytics";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 function fmtDate(v: string | null): string {
   return v ? v.slice(0, 10) : "—";
@@ -11,6 +11,7 @@ export default function CustomerComparisonCards({
 }: {
   cards: CustomerComparisonCard[];
 }) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerComparison.cards;
 
   if (!cards.length) {

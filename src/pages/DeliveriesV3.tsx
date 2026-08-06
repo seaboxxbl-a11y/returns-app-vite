@@ -35,6 +35,7 @@ import {
 } from "../deliveries/services/deliveryWriteService";
 import { flashDeepLinkElement } from "../hooks/useDeepLinkTarget";
 import { notifyRecordGone } from "../notifications/utils/notificationNavigation";
+import { useTranslation } from "../i18n/LanguageProvider";
 
 type DeliveryV3 = {
   id: string;
@@ -185,6 +186,7 @@ function imageFileToPngDataUrl(file: File): Promise<string> {
 }
 
 export default function DeliveriesV3() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [list, setList] = useState<DeliveryV3[]>([]);
@@ -214,7 +216,6 @@ export default function DeliveriesV3() {
   const [savingSign, setSavingSign] = useState(false);
   const [logidisPhoto, setLogidisPhoto] = useState<File | null>(null);
   const [previewError, setPreviewError] = useState(false);
-  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   const [signerNameForAudit, setSignerNameForAudit] = useState("unknown");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const signatureRef = canvasRef as MutableRefObject<
@@ -270,13 +271,6 @@ export default function DeliveriesV3() {
 
     return () => window.clearTimeout(timeout);
   }, [loading, list, searchParams, setSearchParams, signing]);
-
-  const toggleItem = (id: string) => {
-    setExpandedItems((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
 
   const resolveOriginalDownloadName = (url: string, fallbackName: string, d: DeliveryV3 & Record<string, unknown>): string => {
     const fromDoc =
@@ -1151,8 +1145,8 @@ export default function DeliveriesV3() {
   return (
     <>
       <DeliveriesWorkspaceLayout
-        title="Deliveries Workspace"
-        subtitle="Upload, sign, and track supermarket & route deliveries"
+        title={t("deliveries.title")}
+        subtitle={t("deliveries.subtitle")}
       >
         <DeliveriesSidebar
           active={sidebarView}
@@ -1163,7 +1157,7 @@ export default function DeliveriesV3() {
         <div className="dlv-main">
           {role !== "driver" && (
             <div className="dlv-upload-zone">
-              <h2>Upload PDF</h2>
+              <h2>{t("deliveries.uploadPdf")}</h2>
               <div className="flex flex-col md:flex-row gap-3 md:items-center flex-wrap">
                 <select
                   value={uploadDeliveryType}
@@ -1172,8 +1166,8 @@ export default function DeliveriesV3() {
                   }
                   className="dlv-select"
                 >
-                  <option value="normal">Normal Delivery</option>
-                  <option value="logidis">Logidis Delivery</option>
+                  <option value="normal">{t("deliveries.normalDelivery")}</option>
+                  <option value="logidis">{t("deliveries.logidisDelivery")}</option>
                 </select>
                 <select
                   value={uploadRegion}
@@ -1194,7 +1188,7 @@ export default function DeliveriesV3() {
                     checked={sendToCIM}
                     onChange={(e) => setSendToCIM(e.target.checked)}
                   />
-                  Send to CIM
+                  {t("deliveries.sendToCim")}
                 </label>
                 <input
                   type="file"
@@ -1209,7 +1203,7 @@ export default function DeliveriesV3() {
                   onClick={() => void handleUpload()}
                   disabled={!uploadFile || uploading}
                 >
-                  {uploading ? "Uploading…" : "Upload PDF"}
+                  {uploading ? t("deliveries.uploading") : t("deliveries.uploadPdf")}
                 </button>
               </div>
             </div>
@@ -1242,20 +1236,20 @@ export default function DeliveriesV3() {
             </div>
           ) : sidebarView === "drivers" ? (
             <DeliveriesPlaceholderPanel
-              title="Drivers"
-              description="Driver roster and assignments — coming soon. Use region and driver filters in the toolbar meanwhile."
+              title={t("deliveries.sidebar.drivers")}
+              description={t("deliveries.driversPlaceholder")}
             />
           ) : sidebarView === "routes" ? (
             <DeliveriesPlaceholderPanel
-              title="Routes"
-              description="Route planning and optimisation — coming soon. Select a region to view deliveries by route."
+              title={t("deliveries.sidebar.routes")}
+              description={t("deliveries.routesPlaceholder")}
             />
           ) : sidebarView === "analytics" ? (
             <DeliveriesAnalyticsPanel deliveries={list} />
           ) : isDriver && regionFilter === "all" ? (
-            <p className="dlv-empty">Please select a route (region) to view deliveries.</p>
+            <p className="dlv-empty">{t("deliveries.selectRoute")}</p>
           ) : workspaceFiltered.length === 0 ? (
-            <p className="dlv-empty">No deliveries match the current filters.</p>
+            <p className="dlv-empty">{t("deliveries.noMatch")}</p>
           ) : (
             <div className="dlv-cards-grid">
               {workspaceFiltered.map((d) => (

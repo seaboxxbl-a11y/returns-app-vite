@@ -2,7 +2,7 @@ import type {
   CustomerComparisonMode,
   CustomerComparisonSelection,
 } from "../../services/customer/customerComparisonTypes";
-import { analyticsLabels } from "../../labels/analyticsLabels";
+import { useAnalyticsLabels } from "../../labels/useAnalyticsLabels";
 
 type Props = {
   selection: CustomerComparisonSelection;
@@ -21,6 +21,7 @@ export default function CustomerComparisonSelector({
   onCompare,
   loading,
 }: Props) {
+  const analyticsLabels = useAnalyticsLabels();
   const l = analyticsLabels.customerComparison.selector;
 
   const compareOptions = customers.filter((c) => c !== selection.customerA);
