@@ -1,0 +1,218 @@
+/**
+ * Executive Sales Intelligence — layout (Phase 4).
+ */
+
+.ax-esi-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .ax-esi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .ax-esi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ax-esi-grid > .ax-workspace-section.ax-esi-span-2 {
+    grid-column: span 2;
+  }
+
+  .ax-esi-grid > .ax-workspace-section.ax-esi-span-3 {
+    grid-column: 1 / -1;
+  }
+}
+
+.ax-esi-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .ax-esi-scoreboard {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ax-esi-kpi {
+  padding: 0.85rem 1rem;
+  min-width: 0;
+}
+
+.ax-esi-kpi-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-esi-kpi-prev {
+  font-size: 0.65rem;
+  color: #64748b;
+}
+
+.ax-esi-trend--up {
+  color: #4ade80;
+}
+
+.ax-esi-trend--down {
+  color: #fb923c;
+}
+
+.ax-esi-trend--flat {
+  color: #94a3b8;
+}
+
+.ax-esi-spark {
+  opacity: 0.75;
+}
+
+.ax-esi-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.45);
+  text-align: left;
+  width: 100%;
+  min-height: 44px;
+}
+
+.ax-esi-list-row:hover {
+  background: rgba(34, 211, 238, 0.06);
+}
+
+.ax-esi-decline {
+  border-color: rgba(251, 146, 60, 0.25);
+  background: rgba(251, 146, 60, 0.06);
+}
+
+.ax-esi-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ax-esi-badge--high {
+  background: rgba(248, 113, 113, 0.2);
+  color: #fecaca;
+}
+
+.ax-esi-badge--medium {
+  background: rgba(251, 146, 60, 0.2);
+  color: #fed7aa;
+}
+
+.ax-esi-badge--low {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.ax-esi-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .ax-esi-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ax-esi-product-card {
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  background: rgba(15, 23, 42, 0.55);
+  min-height: 44px;
+  text-align: left;
+}
+
+.ax-esi-product-card:hover {
+  border-color: rgba(34, 211, 238, 0.35);
+}
+
+.ax-esi-coll-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .ax-esi-coll-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ax-esi-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ax-esi-timeline-item {
+  padding: 0.75rem 0.85rem;
+  border-left: 3px solid rgba(34, 211, 238, 0.5);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.ax-esi-heatmap-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.ax-esi-heatmap {
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  min-width: 100%;
+}
+
+.ax-esi-heatmap th,
+.ax-esi-heatmap td {
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.ax-esi-heatmap th {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.ax-esi-heatmap td:first-child {
+  text-align: left;
+  white-space: nowrap;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e2e8f0;
+}
+
+.ax-esi-heat--up {
+  background: rgba(74, 222, 128, 0.35);
+}
+
+.ax-esi-heat--flat {
+  background: rgba(251, 146, 60, 0.25);
+}
+
+.ax-esi-heat--down {
+  background: rgba(248, 113, 113, 0.35);
+}
