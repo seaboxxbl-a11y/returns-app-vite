@@ -56,6 +56,10 @@ export const analyticsLabels = {
       title: "Seaboxx Insights",
       subtitle: "Business intelligence assistant — questions become Query Engine requests.",
     },
+    customerComparison: {
+      title: "Customer Comparison",
+      subtitle: "Compare customers side-by-side for sales conversations.",
+    },
   },
   customerDetail: {
     overview: {
@@ -114,6 +118,69 @@ export const analyticsLabels = {
     },
     activity: {
       empty: "No recent purchases for the selected filters.",
+    },
+  },
+  customerComparison: {
+    selector: {
+      customerA: "Customer A",
+      pickCustomer: "Select customer…",
+      compareWith: "Compare with",
+      modeCustomers: "Customers",
+      modeSegment: "Segment",
+      compareCustomers: "Comparison customers",
+      multiHint: "Hold Ctrl/Cmd to select multiple.",
+      segment: "Customer segment",
+      pickSegment: "Select segment…",
+      compare: "Compare",
+      comparing: "Comparing…",
+    },
+    sections: {
+      cards: "Comparison overview",
+      chart: "Revenue comparison",
+      products: "Product comparison",
+      collections: "Collection comparison",
+      behaviour: "Buying behaviour",
+      opportunities: "Lost opportunities",
+      insights: "Trend summary",
+    },
+    cards: {
+      revenue: "Revenue",
+      margin: "Margin",
+      marginPct: "Margin %",
+      orders: "Orders",
+      avgOrder: "Average order",
+      firstPurchase: "First purchase",
+      lastPurchase: "Last purchase",
+      segment: "segment",
+      empty: "Select customers and click Compare.",
+    },
+    chart: {
+      empty: "Run a comparison to see monthly revenue overlay.",
+    },
+    products: {
+      product: "Product",
+      qty: "Qty",
+      difference: "Difference",
+      empty: "No overlapping product data.",
+    },
+    collections: {
+      collection: "Collection",
+      difference: "Difference",
+      empty: "No collection data to compare.",
+    },
+    behaviour: {
+      interval: "Avg order interval",
+      ordersPerMonth: "Orders per month",
+      avgBasket: "Average basket",
+      avgMargin: "Average margin",
+      largestInvoice: "Largest invoice",
+      smallestInvoice: "Smallest invoice",
+      empty: "No behaviour data.",
+    },
+    opportunities: {
+      alsoBuys: "Also bought by",
+      doesNotBuy: "does not buy this product.",
+      empty: "No cross-sell opportunities detected.",
     },
   },
 } as const;

@@ -45,6 +45,9 @@ const AnalyticsCustomersPage = lazy(
 const AnalyticsCustomerDetailPage = lazy(
   () => import("./analytics/pages/CustomerDetailPage")
 );
+const AnalyticsCustomerComparisonPage = lazy(
+  () => import("./analytics/pages/CustomerComparisonPage")
+);
 const AnalyticsProductsPage = lazy(
   () => import("./analytics/pages/ProductsPage")
 );
@@ -242,6 +245,14 @@ function App() {
                 element={
                   <RequirePlatformPermission permission="analytics">
                     <AnalyticsCustomerDetailPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
+                path="/analytics/customer-comparison"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsCustomerComparisonPage />
                   </RequirePlatformPermission>
                 }
               />
