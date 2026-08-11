@@ -6,6 +6,8 @@
  * Use via hasPlatformPermission() / usePlatformPermissions().can() for UI/nav/routes only.
  */
 
+import { isPlatformAdminRole, normalizeRole } from "./userRole";
+
 export type PlatformPermissionName =
   | "dashboard"
   | "analytics"
@@ -29,6 +31,7 @@ export type PlatformPermissions = Partial<
 >;
 
 export type UserLikeWithPlatformPermissions = {
+  role?: string | null;
   platformPermissions?: PlatformPermissions | null;
 } | null | undefined;
 
@@ -43,4 +46,38 @@ export function hasPlatformPermission(
   const perms = user?.platformPermissions;
   if (perms == null || typeof perms !== "object") return false;
   return perms[permissionName as PlatformPermissionName] === true;
+}
+
+/**
+ * Credit Import — admin/superadmin ONLY (role is final authority).
+ * platformPermissions.creditImport is ignored; non-admin roles are always blocked.
+ */
+export function canAccessCreditImport(
+  user: UserLikeWithPlatformPermissions
+): boolean {
+  return isPlatformAdminRole(normalizeRole(user?.role));
+}
+
+/**
+ * Sales Import Centre (Analytics) — admin/superadmin ONLY (role is final authority).
+ * platformPermissions.analyticsImport is ignored; non-admin roles are always blocked.
+ */
+export function canAccessAnalyticsImport(
+  user: UserLikeWithPlatformPermissions
+): boolean {
+  return isPlatformAdminRole(normalizeRole(user?.role));
+}
+
+/** Resolve a platform permission, including role-aware rules where defined. */
+export function resolvePlatformPermission(
+  user: UserLikeWithPlatformPermissions,
+  permissionName: PlatformPermissionName | string
+): boolean {
+  if (permissionName === "creditImport") {
+    return canAccessCreditImport(user);
+  }
+  if (permissionName === "analyticsImport") {
+    return canAccessAnalyticsImport(user);
+  }
+  return hasPlatformPermission(user, permissionName);
 }

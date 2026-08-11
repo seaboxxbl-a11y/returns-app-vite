@@ -44,19 +44,9 @@ const LINKS: {
     permission: "analyticsImport",
   },
   {
-    to: "/analytics/data-quality",
-    labelKey: "analytics.nav.dataQuality",
+    to: "/analytics/seaboxx-ai",
+    labelKey: "analytics.nav.seaboxxAi",
     permission: "analytics",
-  },
-  {
-    to: "/analytics/comparison-studio",
-    labelKey: "analytics.nav.comparison",
-    permission: "comparisonStudio",
-  },
-  {
-    to: "/analytics/reports",
-    labelKey: "analytics.nav.reports",
-    permission: "reportBuilder",
   },
 ];
 
@@ -64,7 +54,7 @@ type Props = {
   compact?: boolean;
 };
 
-export default function AnalyticsNav({ compact = false }: Props) {
+export default function AnalyticsNav({ compact: _compact = false }: Props) {
   const { t } = useTranslation();
   const loc = useLocation();
   const { can, loading } = usePlatformPermissions();
@@ -75,24 +65,19 @@ export default function AnalyticsNav({ compact = false }: Props) {
   if (visible.length === 0) return null;
 
   return (
-    <nav
-      className={
-        compact
-          ? "ax-workspace-nav-scroll flex gap-1 overflow-x-auto pb-0.5"
-          : "flex flex-wrap gap-1.5"
-      }
-      aria-label="Analytics sections"
-    >
+    <nav className="ax-nav-grid" aria-label="Analytics sections">
       {visible.map((link) => {
         const active =
           loc.pathname === link.to ||
+          (link.to === "/analytics/seaboxx-ai" &&
+            loc.pathname === "/analytics/insights") ||
           (link.to !== "/analytics/executive" &&
             loc.pathname.startsWith(link.to));
         return (
           <Link
             key={link.to}
             to={link.to}
-            className={`ax-nav-pill${active ? " ax-nav-pill--active" : ""}`}
+            className={`ax-nav-card${active ? " ax-nav-card--active" : ""}`}
           >
             {t(link.labelKey)}
           </Link>

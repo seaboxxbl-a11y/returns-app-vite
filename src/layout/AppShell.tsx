@@ -61,7 +61,6 @@ export default function AppShell() {
   const canExecutiveDashboard = permissionsLoading || can("executiveDashboard");
   const canNotificationCentre = permissionsLoading || can("notificationCentre");
   const canAuditTrail = permissionsLoading || can("auditTrail");
-  const canComparisonStudio = permissionsLoading || can("comparisonStudio");
   const canAnalyticsImport = permissionsLoading || can("analyticsImport");
   const canCreditImport = permissionsLoading || can("creditImport");
   const opsTab = tabFromPath(location.pathname);
@@ -225,6 +224,15 @@ export default function AppShell() {
               </NavLink>
             )}
 
+            {!isDriver && !isMerchandising && canAnalyticsImport && (
+              <NavLink
+                to="/analytics/import-centre"
+                className={({ isActive }) => navClass(isActive)}
+              >
+                {t("nav.importCentre")}
+              </NavLink>
+            )}
+
             {!isDriver && !isMerchandising && canExecutiveDashboard && (
               <NavLink
                 to="/executive-dashboard"
@@ -245,24 +253,6 @@ export default function AppShell() {
                 }
               >
                 {t("nav.analytics")}
-              </NavLink>
-            )}
-
-            {!isDriver && !isMerchandising && canComparisonStudio && (
-              <NavLink
-                to="/analytics/comparison-studio"
-                className={({ isActive }) => navClass(isActive)}
-              >
-                {t("nav.comparisonStudio")}
-              </NavLink>
-            )}
-
-            {!isDriver && !isMerchandising && canAnalyticsImport && (
-              <NavLink
-                to="/analytics/import-centre"
-                className={({ isActive }) => navClass(isActive)}
-              >
-                {t("nav.importCentre")}
               </NavLink>
             )}
 
