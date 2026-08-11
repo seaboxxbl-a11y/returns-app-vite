@@ -16,6 +16,7 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { auth, db } from "../firebase/firebaseConfig";
 import {
   hasPlatformPermission,
+  resolvePlatformPermission,
   type PlatformPermissionName,
   type PlatformPermissions,
   type UserLikeWithPlatformPermissions,
@@ -82,7 +83,10 @@ export function PlatformPermissionsProvider({
       userDoc,
       loading,
       platformPermissions,
-      can: (permission) => hasPlatformPermission(userDoc, permission),
+      can: (permission) =>
+        permission === "analyticsImport"
+          ? resolvePlatformPermission(userDoc, permission)
+          : hasPlatformPermission(userDoc, permission),
     };
   }, [userDoc, loading]);
 
