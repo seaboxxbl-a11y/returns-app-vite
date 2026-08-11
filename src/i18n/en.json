@@ -109,6 +109,12 @@
     "profileHint": "Coming soon",
     "saved": "Language preference saved."
   },
+  "customsWorkspace": {
+    "moduleName": "Operations",
+    "title": "Customs Dedouanement",
+    "subtitle": "Import bills, track payments, and manage delivery clearance",
+    "backToDashboard": "Back to Dashboard"
+  },
   "deliveries": {
     "moduleName": "Logistics",
     "title": "Deliveries Workspace",

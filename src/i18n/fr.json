@@ -109,6 +109,12 @@
     "profileHint": "Bientôt disponible",
     "saved": "Préférence de langue enregistrée."
   },
+  "customsWorkspace": {
+    "moduleName": "Opérations",
+    "title": "Douane Dédouanement",
+    "subtitle": "Importer les factures, suivre les paiements et gérer le dédouanement",
+    "backToDashboard": "Retour au tableau de bord"
+  },
   "deliveries": {
     "moduleName": "Logistique",
     "title": "Espace Livraisons",

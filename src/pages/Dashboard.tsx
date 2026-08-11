@@ -17,6 +17,7 @@ import {
 import ReturnsTab from "../components/ReturnsTab";
 import PaymentsTab from "../components/PaymentsTab";
 import CustomsTab from "../components/CustomsTab";
+import CustomsWorkspaceShell from "../components/CustomsWorkspaceShell";
 import DriversTab from "../components/DriversTab";
 import CimDeliveriesPortal from "../components/CimDeliveriesPortal";
 import {
@@ -70,6 +71,7 @@ export default function Dashboard() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (location.pathname === "/customs") return;
     scrollModuleHeadingIntoView();
   }, [location.pathname]);
 
@@ -417,7 +419,9 @@ export default function Dashboard() {
 
         {/* KEEP ORIGINAL LOGIC */}
         {!isMerchandising && activeTab === "customs" && !isDriver && (
-          <CustomsTab />
+          <CustomsWorkspaceShell>
+            <CustomsTab />
+          </CustomsWorkspaceShell>
         )}
 
         {!isMerchandising &&
