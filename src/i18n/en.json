@@ -185,7 +185,8 @@
         "dueDate": "Due date",
         "urgency": "Urgency",
         "balanceImpact": "Balance impact",
-        "status": "Status"
+        "status": "Status",
+        "statusDetail": "Payment / record status"
       },
       "types": {
         "invoice": "Invoice",
@@ -195,15 +196,24 @@
       },
       "status": {
         "open": "Open",
-        "active": "Active",
-        "inactive": "Inactive"
+        "activeRecord": "Active",
+        "inactiveRecord": "Inactive"
+      },
+      "statusKinds": {
+        "paymentStatus": "Payment status",
+        "recordStatus": "Record status"
+      },
+      "dueHint": {
+        "dueToday": "Due today",
+        "dueInDays": "Due in {{days}} days",
+        "overdueDays": "{{days}} days overdue"
       },
       "urgency": {
         "normal": "Normal",
-        "low": "Low",
-        "medium": "Medium",
-        "high": "High",
-        "critical": "Critical"
+        "attention": "Attention",
+        "urgent": "Urgent",
+        "critical": "Critical",
+        "manualHint": "Urgency is set manually by your team. Due-date information is shown for reference only."
       },
       "add": {
         "title": "Add transaction",
@@ -305,6 +315,7 @@
       },
       "status": {
         "active": "Active",
+        "recorded": "Recorded",
         "void": "Void"
       },
       "invoiceStatus": {

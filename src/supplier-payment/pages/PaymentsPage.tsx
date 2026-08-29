@@ -150,7 +150,7 @@ export default function PaymentsPage() {
                   <th>{t("supplierPayment.payments.fields.paidVia")}</th>
                   <th>{t("supplierPayment.payments.fields.allocated")}</th>
                   <th>{t("supplierPayment.payments.fields.unallocated")}</th>
-                  <th>{t("supplierPayment.transactions.columns.status")}</th>
+                  <th>{t("supplierPayment.transactions.statusKinds.recordStatus")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,7 +205,7 @@ export default function PaymentsPage() {
                       <td>
                         {row.status === "void"
                           ? t("supplierPayment.payments.status.void")
-                          : t("supplierPayment.payments.status.active")}
+                          : t("supplierPayment.payments.status.recorded")}
                       </td>
                     </tr>
                   );

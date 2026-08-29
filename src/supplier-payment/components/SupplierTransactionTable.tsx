@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "../../i18n/LanguageProvider";
 import { formatDisplayDate } from "../services/dueDateCalculator";
-import { invoicePaymentStatusLabelKey } from "../services/invoicePaymentStatus";
+import { computeDueDateHint } from "../services/dueDateHint";
+import { normalizeInvoiceUrgency } from "../services/urgencyUtils";
 import type { SupplierTransactionRow } from "../types/transaction";
+import TransactionStatusCell from "./TransactionStatusCell";
 import UrgencyBadge from "./UrgencyBadge";
 import type { InvoiceUrgency } from "../types/invoice";
 
@@ -17,6 +19,30 @@ function formatSignedAmount(row: SupplierTransactionRow): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function DueDateCell({ row }: { row: SupplierTransactionRow }) {
+  const { t } = useTranslation();
+  const hint = row.kind === "invoice" ? computeDueDateHint(row.dueDate) : null;
+
+  return (
+    <td>
+      {formatDisplayDate(row.dueDate)}
+      {hint ? (
+        <span className="sp-due-hint">
+          {hint.kind === "dueToday"
+            ? t("supplierPayment.transactions.dueHint.dueToday")
+            : hint.kind === "dueInDays"
+              ? t("supplierPayment.transactions.dueHint.dueInDays", {
+                  days: hint.days,
+                })
+              : t("supplierPayment.transactions.dueHint.overdueDays", {
+                  days: hint.days,
+                })}
+        </span>
+      ) : null}
+    </td>
+  );
 }
 
 export default function SupplierTransactionTable({ rows, emptyMessage }: Props) {
@@ -42,7 +68,7 @@ export default function SupplierTransactionTable({ rows, emptyMessage }: Props) 
             <th>{t("supplierPayment.transactions.columns.dueDate")}</th>
             <th>{t("supplierPayment.transactions.columns.urgency")}</th>
             <th>{t("supplierPayment.transactions.columns.balanceImpact")}</th>
-            <th>{t("supplierPayment.transactions.columns.status")}</th>
+            <th>{t("supplierPayment.transactions.columns.statusDetail")}</th>
           </tr>
         </thead>
         <tbody>
@@ -66,25 +92,17 @@ export default function SupplierTransactionTable({ rows, emptyMessage }: Props) 
                   maximumFractionDigits: 2,
                 })}
               </td>
-              <td>{formatDisplayDate(row.dueDate)}</td>
+              <DueDateCell row={row} />
               <td>
                 {row.urgency != null ? (
-                  <UrgencyBadge level={row.urgency as InvoiceUrgency} />
+                  <UrgencyBadge level={normalizeInvoiceUrgency(row.urgency) as InvoiceUrgency} />
                 ) : (
                   "—"
                 )}
               </td>
               <td className="tabular-nums">{formatSignedAmount(row)}</td>
               <td>
-                {row.kind === "invoice" && row.paymentStatus
-                  ? t(invoicePaymentStatusLabelKey(row.paymentStatus))
-                  : row.kind === "payment"
-                    ? row.isActive
-                      ? t("supplierPayment.payments.status.active")
-                      : t("supplierPayment.payments.status.void")
-                    : row.isActive
-                      ? t("supplierPayment.transactions.status.active")
-                      : t("supplierPayment.transactions.status.inactive")}
+                <TransactionStatusCell row={row} />
               </td>
             </tr>
           ))}

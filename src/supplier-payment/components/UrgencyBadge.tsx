@@ -1,30 +1,23 @@
 import { useTranslation } from "../../i18n/LanguageProvider";
 import type { InvoiceUrgency } from "../types/invoice";
-
-const LABEL_KEYS: Record<InvoiceUrgency, string> = {
-  1: "supplierPayment.transactions.urgency.normal",
-  2: "supplierPayment.transactions.urgency.low",
-  3: "supplierPayment.transactions.urgency.medium",
-  4: "supplierPayment.transactions.urgency.high",
-  5: "supplierPayment.transactions.urgency.critical",
-};
+import { normalizeInvoiceUrgency, urgencyAccentClass, urgencyLabelKey } from "../services/urgencyUtils";
 
 type Props = {
-  level: InvoiceUrgency;
+  level: InvoiceUrgency | number;
 };
 
 export default function UrgencyBadge({ level }: Props) {
   const { t } = useTranslation();
-  const accent =
-    level >= 5 ? "critical" : level >= 4 ? "high" : level >= 3 ? "medium" : "normal";
+  const normalized = normalizeInvoiceUrgency(level);
 
   return (
-    <span className={`sp-urgency sp-urgency--${accent}`}>
-      {t(LABEL_KEYS[level])}
+    <span className={`sp-urgency sp-urgency--${urgencyAccentClass(normalized)}`}>
+      {t(urgencyLabelKey(normalized))}
     </span>
   );
 }
 
-export function urgencyStars(level: InvoiceUrgency): string {
-  return "★".repeat(level) + "☆".repeat(Math.max(0, 5 - level));
+export function urgencyStars(level: InvoiceUrgency | number): string {
+  const normalized = normalizeInvoiceUrgency(level);
+  return "★".repeat(normalized) + "☆".repeat(Math.max(0, 4 - normalized));
 }

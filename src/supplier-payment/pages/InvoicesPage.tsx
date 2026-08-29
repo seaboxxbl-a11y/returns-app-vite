@@ -12,6 +12,7 @@ import {
   invoicePaymentStatusLabelKey,
 } from "../services/invoicePaymentStatus";
 import type { InvoiceUrgency, SupplierInvoice } from "../types/invoice";
+import { normalizeInvoiceUrgency, urgencyLabelKey } from "../services/urgencyUtils";
 
 type UrgencyFilter = "all" | InvoiceUrgency;
 type ActiveFilter = "all" | "active" | "inactive";
@@ -50,7 +51,7 @@ export default function InvoicesPage() {
       rows = rows.filter((row) => row.currency === currency);
     }
     if (urgency !== "all") {
-      rows = rows.filter((row) => row.urgency === urgency);
+      rows = rows.filter((row) => normalizeInvoiceUrgency(row.urgency) === urgency);
     }
     if (activeFilter === "active") {
       rows = rows.filter((row) => row.isActive);
@@ -103,13 +104,9 @@ export default function InvoicesPage() {
               className="sp-field-input sp-filter-select"
             >
               <option value="all">{t("supplierPayment.transactions.globalInvoices.allUrgency")}</option>
-              {[1, 2, 3, 4, 5].map((level) => (
+              {[1, 2, 3, 4].map((level) => (
                 <option key={level} value={level}>
-                  {t(
-                    `supplierPayment.transactions.urgency.${
-                      ["normal", "low", "medium", "high", "critical"][level - 1]
-                    }`
-                  )}
+                  {t(urgencyLabelKey(level as InvoiceUrgency))}
                 </option>
               ))}
             </select>
@@ -165,7 +162,7 @@ export default function InvoicesPage() {
                   <th>{t("supplierPayment.transactions.invoice.fields.amount")}</th>
                   <th>{t("supplierPayment.transactions.invoice.fields.finalDueDate")}</th>
                   <th>{t("supplierPayment.transactions.invoice.fields.urgency")}</th>
-                  <th>{t("supplierPayment.transactions.columns.status")}</th>
+                  <th>{t("supplierPayment.transactions.statusKinds.paymentStatus")}</th>
                 </tr>
               </thead>
               <tbody>

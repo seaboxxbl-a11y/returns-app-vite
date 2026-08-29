@@ -1,7 +1,7 @@
 import type { SupplierCurrency } from "./supplier";
 
-/** Invoice urgency levels (1 = Normal … 5 = Critical). */
-export const INVOICE_URGENCY_LEVELS = [1, 2, 3, 4, 5] as const;
+/** Invoice urgency levels (1 = Normal … 4 = Critical). Manually set only. */
+export const INVOICE_URGENCY_LEVELS = [1, 2, 3, 4] as const;
 
 export type InvoiceUrgency = (typeof INVOICE_URGENCY_LEVELS)[number];
 

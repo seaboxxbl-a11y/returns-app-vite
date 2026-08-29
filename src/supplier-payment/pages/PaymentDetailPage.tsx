@@ -213,11 +213,11 @@ export default function PaymentDetailPage() {
             <dd>{payment.paymentReference ?? "—"}</dd>
           </div>
           <div>
-            <dt>{t("supplierPayment.transactions.columns.status")}</dt>
+            <dt>{t("supplierPayment.transactions.statusKinds.recordStatus")}</dt>
             <dd>
               {payment.status === "void"
                 ? t("supplierPayment.payments.status.void")
-                : t("supplierPayment.payments.status.active")}
+                : t("supplierPayment.payments.status.recorded")}
             </dd>
           </div>
           {payment.notes ? (

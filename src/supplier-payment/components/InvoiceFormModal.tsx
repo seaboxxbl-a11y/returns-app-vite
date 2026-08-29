@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "../../i18n/LanguageProvider";
 import { calculateDueDateFromCreditTerms, formatDisplayDate } from "../services/dueDateCalculator";
-import type { InvoiceUrgency, SupplierInvoiceFormValues } from "../types/invoice";
-import { INVOICE_URGENCY_LEVELS } from "../types/invoice";
+import {
+  INVOICE_URGENCY_LEVELS,
+  type InvoiceUrgency,
+  type SupplierInvoiceFormValues,
+} from "../types/invoice";
+import { urgencyLabelKey } from "../services/urgencyUtils";
 import type { SupplierCurrency } from "../types/supplier";
 import DocumentCapturePanel from "./DocumentCapturePanel";
 
@@ -180,11 +184,7 @@ export default function InvoiceFormModal({
               >
                 {INVOICE_URGENCY_LEVELS.map((level) => (
                   <option key={level} value={level}>
-                    {t(
-                      `supplierPayment.transactions.urgency.${
-                        ["normal", "low", "medium", "high", "critical"][level - 1]
-                      }`
-                    )}
+                    {t(urgencyLabelKey(level))}
                   </option>
                 ))}
               </select>

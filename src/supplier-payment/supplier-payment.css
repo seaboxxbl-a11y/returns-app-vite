@@ -477,6 +477,50 @@
   opacity: 0.55;
 }
 
+.sp-tx-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 7.5rem;
+}
+
+.sp-tx-status-kind {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.sp-tx-status-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.sp-due-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.sp-due-hint--block {
+  margin-top: 0.35rem;
+}
+
+.sp-urgency-select {
+  min-width: 10rem;
+  max-width: 100%;
+}
+
+.sp-field-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
 .sp-urgency {
   display: inline-flex;
   align-items: center;
@@ -491,12 +535,12 @@
   color: #475569;
 }
 
-.sp-urgency--medium {
-  background: #fef9c3;
-  color: #854d0e;
+.sp-urgency--attention {
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
-.sp-urgency--high {
+.sp-urgency--urgent {
   background: #ffedd5;
   color: #9a3412;
 }

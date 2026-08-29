@@ -22,7 +22,7 @@ import type {
   SupplierInvoiceFormValues,
   SupplierInvoiceWriteInput,
 } from "../types/invoice";
-import { INVOICE_URGENCY_LEVELS } from "../types/invoice";
+import { normalizeInvoiceUrgency } from "./urgencyUtils";
 import type { SupplierCurrency } from "../types/supplier";
 import { SUPPLIER_CURRENCIES } from "../types/supplier";
 import { calculateDueDateFromCreditTerms } from "./dueDateCalculator";
@@ -48,11 +48,7 @@ function parseCurrency(value: unknown): SupplierCurrency {
 }
 
 function parseUrgency(value: unknown): InvoiceUrgency {
-  const n = typeof value === "number" ? value : Number(value);
-  if ((INVOICE_URGENCY_LEVELS as readonly number[]).includes(n)) {
-    return n as InvoiceUrgency;
-  }
-  return 1;
+  return normalizeInvoiceUrgency(value);
 }
 
 function optionalCreditDays(value: unknown): number | null {
@@ -226,6 +222,19 @@ export async function updateSupplierInvoice(
   await updateDoc(ref, {
     ...payload,
     updatedAt: serverTimestamp(),
+  });
+}
+
+export async function updateSupplierInvoiceUrgency(
+  invoiceId: string,
+  urgency: InvoiceUrgency
+): Promise<void> {
+  const level = normalizeInvoiceUrgency(urgency);
+  const ref = doc(db, SUPPLIER_PAYMENT_COLLECTIONS.invoices, invoiceId);
+  await updateDoc(ref, {
+    urgency: level,
+    updatedAt: serverTimestamp(),
+    updatedBy: supplierPaymentActorLabel(),
   });
 }
 

@@ -185,7 +185,8 @@
         "dueDate": "Échéance",
         "urgency": "Urgence",
         "balanceImpact": "Impact solde",
-        "status": "Statut"
+        "status": "Statut",
+        "statusDetail": "Statut paiement / dossier"
       },
       "types": {
         "invoice": "Facture",
@@ -195,15 +196,24 @@
       },
       "status": {
         "open": "Ouverte",
-        "active": "Actif",
-        "inactive": "Inactif"
+        "activeRecord": "Actif",
+        "inactiveRecord": "Inactif"
+      },
+      "statusKinds": {
+        "paymentStatus": "Statut de paiement",
+        "recordStatus": "Statut dossier"
+      },
+      "dueHint": {
+        "dueToday": "Échéance aujourd'hui",
+        "dueInDays": "Échéance dans {{days}} jours",
+        "overdueDays": "{{days}} jours de retard"
       },
       "urgency": {
         "normal": "Normal",
-        "low": "Faible",
-        "medium": "Moyen",
-        "high": "Élevé",
-        "critical": "Critique"
+        "attention": "Attention",
+        "urgent": "Urgent",
+        "critical": "Critique",
+        "manualHint": "L'urgence est définie manuellement par votre équipe. Les informations d'échéance sont affichées à titre indicatif uniquement."
       },
       "add": {
         "title": "Ajouter une transaction",
@@ -305,6 +315,7 @@
       },
       "status": {
         "active": "Actif",
+        "recorded": "Enregistré",
         "void": "Annulé"
       },
       "invoiceStatus": {

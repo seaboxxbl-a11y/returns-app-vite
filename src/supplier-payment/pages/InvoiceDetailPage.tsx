@@ -5,7 +5,8 @@ import RouteFallback from "../../ui/components/RouteFallback";
 import DocumentCapturePanel from "../components/DocumentCapturePanel";
 import InvoiceFormModal from "../components/InvoiceFormModal";
 import SupplierPaymentWorkspaceLayout from "../components/SupplierPaymentWorkspaceLayout";
-import UrgencyBadge from "../components/UrgencyBadge";
+import UrgencyEditor from "../components/UrgencyEditor";
+import { computeDueDateHint } from "../services/dueDateHint";
 import { useInvoice } from "../hooks/useInvoice";
 import { useInvoicePaymentHistory } from "../hooks/useInvoicePaymentHistory";
 import { formatDisplayDate } from "../services/dueDateCalculator";
@@ -22,6 +23,7 @@ import {
   invoiceToFormValues,
   updateSupplierInvoice,
   updateSupplierInvoiceDocument,
+  updateSupplierInvoiceUrgency,
 } from "../services/invoiceService";
 
 export default function InvoiceDetailPage() {
@@ -38,6 +40,7 @@ export default function InvoiceDetailPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [urgencyError, setUrgencyError] = useState<string | null>(null);
 
   const paymentSummary = useMemo(() => {
     if (!invoice) return null;
@@ -200,16 +203,59 @@ export default function InvoiceDetailPage() {
           </div>
           <div>
             <dt>{t("supplierPayment.transactions.invoice.fields.finalDueDate")}</dt>
-            <dd>{formatDisplayDate(invoice.dueDate)}</dd>
+            <dd>
+              {formatDisplayDate(invoice.dueDate)}
+              {(() => {
+                const hint = computeDueDateHint(invoice.dueDate);
+                if (!hint) return null;
+                return (
+                  <span className="sp-due-hint sp-due-hint--block">
+                    {hint.kind === "dueToday"
+                      ? t("supplierPayment.transactions.dueHint.dueToday")
+                      : hint.kind === "dueInDays"
+                        ? t("supplierPayment.transactions.dueHint.dueInDays", {
+                            days: hint.days,
+                          })
+                        : t("supplierPayment.transactions.dueHint.overdueDays", {
+                            days: hint.days,
+                          })}
+                  </span>
+                );
+              })()}
+            </dd>
           </div>
           <div>
             <dt>{t("supplierPayment.transactions.invoice.fields.urgency")}</dt>
             <dd>
-              <UrgencyBadge level={invoice.urgency} />
+              <UrgencyEditor
+                value={invoice.urgency}
+                disabled={busy}
+                onChange={async (level) => {
+                  setBusy(true);
+                  setUrgencyError(null);
+                  try {
+                    await updateSupplierInvoiceUrgency(invoice.id, level);
+                  } catch (err) {
+                    setUrgencyError(
+                      err instanceof Error
+                        ? err.message
+                        : t("supplierPayment.transactions.saveFailed")
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+              {urgencyError ? (
+                <p className="sp-form-error" role="alert">
+                  {urgencyError}
+                </p>
+              ) : null}
+              <p className="sp-field-hint">{t("supplierPayment.transactions.urgency.manualHint")}</p>
             </dd>
           </div>
           <div>
-            <dt>{t("supplierPayment.transactions.columns.status")}</dt>
+            <dt>{t("supplierPayment.transactions.statusKinds.paymentStatus")}</dt>
             <dd>
               {paymentSummary
                 ? t(invoicePaymentStatusLabelKey(paymentSummary.status))
