@@ -24,6 +24,7 @@ export type PlatformPermissionName =
   | "deliveries"
   | "dedouanement"
   | "payments"
+  | "supplierPayment"
   | "admin";
 
 export type PlatformPermissions = Partial<

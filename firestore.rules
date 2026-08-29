@@ -31,8 +31,161 @@ service cloud.firestore {
       return hasRole("driver");
     }
 
+    /** Credit Control — customer-facing sales staff (not admin / ops). */
+    function isSales() {
+      return hasRole("sales");
+    }
+
+    /** Role from users/{auth.uid} — must match Firestore doc id (see provisionGoogleUser). */
+    function authUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function authUserDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    /**
+     * Match cc_paymentPromises / cc_collectionActivities createdBy
+     * (email, display name, uid, or users/{uid}.name — same as client actorLabel()).
+     */
+    function salesActorMatchesCreatedBy(createdBy) {
+      return createdBy is string
+        && createdBy.size() > 0
+        && (
+          (request.auth.token.email != null
+            && lower(createdBy) == lower(request.auth.token.email))
+          || createdBy == request.auth.uid
+          || (request.auth.token.name != null
+            && lower(createdBy) == lower(request.auth.token.name))
+          || (authUserDocExists()
+            && authUserDoc().name is string
+            && lower(createdBy) == lower(authUserDoc().name))
+          || (authUserDocExists()
+            && authUserDoc().username is string
+            && lower(createdBy) == lower(authUserDoc().username))
+        );
+    }
+
+    function salesNullableFieldUnset(field) {
+      return !(field in request.resource.data) || request.resource.data[field] == null;
+    }
+
+    function isCcSystemActivityType(t) {
+      return t == "Pending Customer Created"
+        || t == "Pending Customer Resolved"
+        || t == "Imported"
+        || t == "System Event"
+        || t == "Reminder Threshold Reached";
+    }
+
+    /** Sales — create Promise To Pay (cc_paymentPromises addDoc). */
+    function salesPaymentPromiseCreateValid() {
+      return isSales()
+        && authUserDocExists()
+        && request.resource.data.status == "Active"
+        && request.resource.data.deleted == false
+        && salesNullableFieldUnset("fulfilledAt")
+        && salesNullableFieldUnset("cancelledAt")
+        && salesNullableFieldUnset("deletedAt")
+        && salesNullableFieldUnset("deletedBy")
+        && salesNullableFieldUnset("updatedAt")
+        && request.resource.data.promiseAmount is number
+        && request.resource.data.promiseAmount > 0
+        && request.resource.data.customerCode is string
+        && request.resource.data.customerCode.size() > 0
+        && request.resource.data.promiseDate is string
+        && request.resource.data.createdBy is string
+        && salesActorMatchesCreatedBy(request.resource.data.createdBy);
+    }
+
+    /** Sales — update/fulfill/cancel/soft-delete own promises only. */
+    function salesPaymentPromiseUpdateValid() {
+      return isSales()
+        && salesActorMatchesCreatedBy(resource.data.createdBy)
+        && !resource.data.deleted
+        && (
+          (resource.data.status == "Active"
+            && request.resource.data.status == "Active"
+            && request.resource.data.deleted == false
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "invoiceNumbers", "promiseAmount", "promiseDate", "contactPerson",
+              "notes", "updatedAt"
+            ]))
+          || (resource.data.status == "Active"
+            && request.resource.data.status == "Fulfilled"
+            && request.resource.data.deleted == false
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "status", "fulfilledAt", "updatedAt"
+            ]))
+          || (resource.data.status == "Active"
+            && request.resource.data.status == "Cancelled"
+            && request.resource.data.deleted == false
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "status", "cancelledAt", "updatedAt"
+            ]))
+          || (request.resource.data.deleted == true
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "deleted", "deletedAt", "deletedBy", "updatedAt"
+            ]))
+        );
+    }
+
+    /** Sales — create manual collection note / timeline entry. */
+    function salesCollectionActivityCreateValid() {
+      return isSales()
+        && request.resource.data.isSystem == false
+        && request.resource.data.deleted == false
+        && request.resource.data.clientCode is string
+        && request.resource.data.clientCode.size() > 0
+        && request.resource.data.note is string
+        && request.resource.data.note.size() > 0
+        && request.resource.data.activityType is string
+        && !isCcSystemActivityType(request.resource.data.activityType)
+        && salesActorMatchesCreatedBy(request.resource.data.createdBy);
+    }
+
+    /** Sales — edit or soft-delete own manual notes only. */
+    function salesCollectionActivityUpdateValid() {
+      return isSales()
+        && salesActorMatchesCreatedBy(resource.data.createdBy)
+        && !resource.data.deleted
+        && !resource.data.isSystem
+        && !isCcSystemActivityType(resource.data.activityType)
+        && (
+          (request.resource.data.deleted == false
+            && !request.resource.data.diff(resource.data).changedKeys().hasAny(["activityType"])
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "note", "invoiceNumber", "updatedAt"
+            ]))
+          || (request.resource.data.deleted == false
+            && request.resource.data.diff(resource.data).changedKeys().hasAny(["activityType"])
+            && !isCcSystemActivityType(request.resource.data.activityType)
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "note", "activityType", "invoiceNumber", "updatedAt"
+            ]))
+          || (request.resource.data.deleted == true
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+              "deleted", "deletedAt", "deletedBy", "updatedAt"
+            ]))
+        );
+    }
+
+    /**
+     * Staff who may write operational / Analytics import data.
+     * Includes established app roles (ops, manager) plus ops_manager/admin.
+     * Does NOT include drivers, merchandising, or anonymous users.
+     */
+    function canWriteOpsData() {
+      return hasRole("ops_manager")
+        || hasRole("admin")
+        || hasRole("superadmin")
+        || hasRole("ops")
+        || hasRole("manager");
+    }
+
     function isOps() {
-      return hasRole("ops_manager") || hasRole("admin") || hasRole("superadmin");
+      return canWriteOpsData();
     }
 
     function isNonDriver() {
@@ -113,6 +266,14 @@ service cloud.firestore {
         && resource.data.status != "signed";
     }
 
+    /**
+     * Driver route progress & history — informational only; does not modify deliveries.
+     */
+    match /routeProgress/{sessionId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isOps();
+    }
+
     // --- Other collections (existing app behavior; tighten separately) ---
     match /app_config/{docId} {
       allow read: if isSignedIn();
@@ -153,13 +314,17 @@ service cloud.firestore {
     // Sprint 10 — Collection activity timeline (local rules; DO NOT deploy in this sprint).
     match /cc_collectionActivities/{docId} {
       allow read: if isSignedIn();
-      allow write: if isOps();
+      allow create: if isOps() || salesCollectionActivityCreateValid();
+      allow update: if isOps() || salesCollectionActivityUpdateValid();
+      allow delete: if isOps();
     }
 
     // Sprint 11 — Promise To Pay (local rules; DO NOT deploy).
     match /cc_paymentPromises/{docId} {
       allow read: if isSignedIn();
-      allow write: if isOps();
+      allow create: if isOps() || salesPaymentPromiseCreateValid();
+      allow update: if isOps() || salesPaymentPromiseUpdateValid();
+      allow delete: if isOps();
     }
 
     // Sprint 13 — Saved views (LOCAL ONLY; DO NOT deploy).
@@ -176,6 +341,14 @@ service cloud.firestore {
       allow update, delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
+    // Shared platform notifications — one doc per action; per-user read via readBy[].
+    match /notifications/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isOps();
+    }
+
     match /users/{userId} {
       allow read, write: if isSignedIn();
     }
@@ -185,7 +358,7 @@ service cloud.firestore {
       allow create: if isSignedIn();
       allow delete: if isSignedIn();
       allow update: if isSignedIn() && (
-        !returnApprovalDecisionChange() || canApproveReturnsRole()
+        !returnApprovalDecisionChange() || canApproveReturnsToken()
       );
     }
 
@@ -248,6 +421,320 @@ service cloud.firestore {
     match /ax_importJobs/{docId} {
       allow read: if isSignedIn();
       allow write: if isOps();
+    }
+
+    // ------------------------------------------------------------------
+    // Supplier Payment (sp_*) — production AP module. Phase 2: sp_suppliers.
+    // ------------------------------------------------------------------
+
+    function hasSupplierPaymentAccess() {
+      return isSignedIn()
+        && authUserDocExists()
+        && authUserDoc().platformPermissions is map
+        && authUserDoc().platformPermissions.supplierPayment == true;
+    }
+
+    function spNullableString(field) {
+      return !(field in request.resource.data)
+        || request.resource.data[field] == null
+        || (request.resource.data[field] is string);
+    }
+
+    function spSupplierCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.defaultCurrency is string
+        && request.resource.data.defaultCurrency.size() > 0
+        && request.resource.data.isActive is bool
+        && request.resource.data.createdBy is string
+        && request.resource.data.createdBy.size() > 0
+        && request.resource.data.updatedBy is string
+        && request.resource.data.updatedBy.size() > 0
+        && spNullableString("code")
+        && spNullableString("country")
+        && spNullableString("contactName")
+        && spNullableString("email")
+        && spNullableString("phone")
+        && spNullableString("notes");
+    }
+
+    function spSupplierUpdateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.defaultCurrency is string
+        && request.resource.data.defaultCurrency.size() > 0
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedBy is string
+        && request.resource.data.updatedBy.size() > 0
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && spNullableString("code")
+        && spNullableString("country")
+        && spNullableString("contactName")
+        && spNullableString("email")
+        && spNullableString("phone")
+        && spNullableString("notes");
+    }
+
+    match /sp_suppliers/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create: if spSupplierCreateValid();
+      allow update: if spSupplierUpdateValid();
+      allow delete: if false;
+    }
+
+    function spAllowedCurrency(currency) {
+      return currency == "EUR" || currency == "USD" || currency == "GBP" || currency == "MUR";
+    }
+
+    function spInvoiceCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.supplierId is string
+        && request.resource.data.supplierId.size() > 0
+        && request.resource.data.supplierName is string
+        && request.resource.data.invoiceNumber is string
+        && request.resource.data.invoiceNumber.size() > 0
+        && request.resource.data.invoiceDate is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && request.resource.data.status == "open"
+        && request.resource.data.isActive is bool
+        && request.resource.data.createdBy is string
+        && request.resource.data.updatedBy is string
+        && spNullableString("purchaseOrderNumber")
+        && spNullableString("calculationStartDate")
+        && spNullableString("calculatedDueDate")
+        && spNullableString("dueDate")
+        && spNullableString("notes")
+        && spNullableString("documentFilePath")
+        && spNullableString("documentFileUrl");
+    }
+
+    function spInvoiceUpdateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.supplierId == resource.data.supplierId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.invoiceNumber is string
+        && request.resource.data.invoiceNumber.size() > 0
+        && request.resource.data.invoiceDate is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && request.resource.data.status == "open"
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedBy is string
+        && spNullableString("purchaseOrderNumber")
+        && spNullableString("calculationStartDate")
+        && spNullableString("calculatedDueDate")
+        && spNullableString("dueDate")
+        && spNullableString("notes")
+        && spNullableString("documentFilePath")
+        && spNullableString("documentFileUrl");
+    }
+
+    function spAdjustmentCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.supplierId is string
+        && request.resource.data.supplierId.size() > 0
+        && request.resource.data.supplierName is string
+        && (request.resource.data.type == "credit_note" || request.resource.data.type == "gift")
+        && request.resource.data.date is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && request.resource.data.isActive is bool
+        && request.resource.data.createdBy is string
+        && request.resource.data.updatedBy is string
+        && spNullableString("referenceNumber")
+        && spNullableString("notes")
+        && spNullableString("documentFilePath")
+        && spNullableString("documentFileUrl");
+    }
+
+    function spAdjustmentUpdateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.supplierId == resource.data.supplierId
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.date is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedBy is string
+        && spNullableString("referenceNumber")
+        && spNullableString("notes")
+        && spNullableString("documentFilePath")
+        && spNullableString("documentFileUrl");
+    }
+
+    match /sp_invoices/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create: if spInvoiceCreateValid();
+      allow update: if spInvoiceUpdateValid();
+      allow delete: if false;
+    }
+
+    match /sp_adjustments/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create: if spAdjustmentCreateValid();
+      allow update: if spAdjustmentUpdateValid();
+      allow delete: if false;
+    }
+
+    function spPaidViaValid(paidVia) {
+      return paidVia == "MCB IB"
+        || paidVia == "AfrAsia IB"
+        || paidVia == "Import Loan"
+        || paidVia == "Import Loan - AfrAsia"
+        || paidVia == "Other";
+    }
+
+    function spPaymentStatusValid(status) {
+      return status == "active" || status == "void";
+    }
+
+    function spPaymentCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.supplierId is string
+        && request.resource.data.supplierId.size() > 0
+        && request.resource.data.supplierName is string
+        && request.resource.data.paymentDate is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && spPaidViaValid(request.resource.data.paidVia)
+        && spPaymentStatusValid(request.resource.data.status)
+        && request.resource.data.allocatedAmount is number
+        && request.resource.data.allocatedAmount >= 0
+        && request.resource.data.createdBy is string
+        && request.resource.data.updatedBy is string
+        && spNullableString("paymentReference")
+        && spNullableString("notes")
+        && spNullableString("paymentProofFilePath")
+        && spNullableString("paymentProofFileUrl");
+    }
+
+    function spPaymentUpdateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.supplierId == resource.data.supplierId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.paymentDate is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && spPaidViaValid(request.resource.data.paidVia)
+        && spPaymentStatusValid(request.resource.data.status)
+        && request.resource.data.allocatedAmount is number
+        && request.resource.data.allocatedAmount >= 0
+        && request.resource.data.updatedBy is string
+        && spNullableString("paymentReference")
+        && spNullableString("notes")
+        && spNullableString("paymentProofFilePath")
+        && spNullableString("paymentProofFileUrl");
+    }
+
+    function spAllocationCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.paymentId is string
+        && request.resource.data.paymentId.size() > 0
+        && request.resource.data.supplierId is string
+        && request.resource.data.supplierId.size() > 0
+        && request.resource.data.invoiceId is string
+        && request.resource.data.invoiceId.size() > 0
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && spPaymentStatusValid(request.resource.data.status)
+        && request.resource.data.createdBy is string
+        && request.resource.data.updatedBy is string;
+    }
+
+    function spAllocationUpdateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.paymentId == resource.data.paymentId
+        && request.resource.data.supplierId == resource.data.supplierId
+        && request.resource.data.invoiceId == resource.data.invoiceId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && spAllowedCurrency(request.resource.data.currency)
+        && spPaymentStatusValid(request.resource.data.status)
+        && request.resource.data.updatedBy is string;
+    }
+
+    match /sp_payments/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create: if spPaymentCreateValid();
+      allow update: if spPaymentUpdateValid();
+      allow delete: if false;
+    }
+
+    match /sp_allocations/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create: if spAllocationCreateValid();
+      allow update: if spAllocationUpdateValid();
+      allow delete: if false;
+    }
+
+    function spRemittanceDocumentCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.type == "remittance_advice"
+        && request.resource.data.supplierId is string
+        && request.resource.data.supplierId.size() > 0
+        && request.resource.data.supplierName is string
+        && request.resource.data.paymentId is string
+        && request.resource.data.paymentId.size() > 0
+        && request.resource.data.referenceNumber is string
+        && request.resource.data.referenceNumber.size() > 0
+        && request.resource.data.filePath is string
+        && request.resource.data.fileUrl is string
+        && request.resource.data.createdBy is string
+        && request.resource.data.createdBy.size() > 0;
+    }
+
+    function spStatementDocumentCreateValid() {
+      return hasSupplierPaymentAccess()
+        && request.resource.data.type == "statement_of_account"
+        && request.resource.data.supplierId is string
+        && request.resource.data.supplierId.size() > 0
+        && request.resource.data.supplierName is string
+        && request.resource.data.referenceNumber is string
+        && request.resource.data.referenceNumber.size() > 0
+        && request.resource.data.fromDate is string
+        && request.resource.data.fromDate.size() > 0
+        && request.resource.data.toDate is string
+        && request.resource.data.toDate.size() > 0
+        && request.resource.data.currency is string
+        && request.resource.data.currency.size() > 0
+        && request.resource.data.filePath is string
+        && request.resource.data.fileUrl is string
+        && request.resource.data.createdBy is string
+        && request.resource.data.createdBy.size() > 0;
+    }
+
+    function spDocumentCreateValid() {
+      return spRemittanceDocumentCreateValid() || spStatementDocumentCreateValid();
+    }
+
+    match /sp_documents/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create: if spDocumentCreateValid();
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /sp_sequences/{docId} {
+      allow read: if hasSupplierPaymentAccess();
+      allow create, update: if hasSupplierPaymentAccess();
+      allow delete: if false;
     }
   }
 }

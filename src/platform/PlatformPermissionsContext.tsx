@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { auth, db } from "../firebase/firebaseConfig";
 import {
   hasPlatformPermission,
@@ -51,15 +51,20 @@ export function PlatformPermissionsProvider({
 
       setLoading(true);
       try {
-        const q = query(
-          collection(db, "users"),
-          where("email", "==", fbUser.email.toLowerCase())
-        );
-        const snap = await getDocs(q);
-        if (snap.empty) {
-          setUserDoc({});
+        const uidSnap = await getDoc(doc(db, "users", fbUser.uid));
+        if (uidSnap.exists()) {
+          setUserDoc(uidSnap.data() as UserLikeWithPlatformPermissions);
         } else {
-          setUserDoc(snap.docs[0].data() as UserLikeWithPlatformPermissions);
+          const q = query(
+            collection(db, "users"),
+            where("email", "==", fbUser.email.toLowerCase())
+          );
+          const snap = await getDocs(q);
+          if (snap.empty) {
+            setUserDoc({});
+          } else {
+            setUserDoc(snap.docs[0].data() as UserLikeWithPlatformPermissions);
+          }
         }
       } catch (err) {
         console.error("Failed to load platformPermissions:", err);

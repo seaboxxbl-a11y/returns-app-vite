@@ -63,6 +63,7 @@ export default function AppShell() {
   const canAuditTrail = permissionsLoading || can("auditTrail");
   const canAnalyticsImport = permissionsLoading || can("analyticsImport");
   const canCreditImport = permissionsLoading || can("creditImport");
+  const canSupplierPayment = permissionsLoading || can("supplierPayment");
   const opsTab = tabFromPath(location.pathname);
 
   useEffect(() => {
@@ -201,6 +202,17 @@ export default function AppShell() {
                 }
               >
                 {t("nav.supplierLedger")}
+              </NavLink>
+            )}
+
+            {canSupplierPayment && (
+              <NavLink
+                to="/supplier-payment"
+                className={() =>
+                  navClass(location.pathname.startsWith("/supplier-payment"))
+                }
+              >
+                {t("nav.supplierPayment")}
               </NavLink>
             )}
 

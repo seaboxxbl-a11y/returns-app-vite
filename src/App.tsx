@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Routes, Route } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase/firebaseConfig";
 
@@ -20,6 +20,7 @@ import { startActivityTimelineSubscriber } from "./activity/services/activityTim
 import { startFirestoreAuditTrailListener } from "./audit/services/firestoreAuditTrail";
 import { PlatformPermissionsProvider } from "./platform/PlatformPermissionsContext";
 import RequirePlatformPermission from "./platform/RequirePlatformPermission";
+import HomeRedirect from "./platform/HomeRedirect";
 import AppShell from "./layout/AppShell";
 
 import RouteFallback from "./ui/components/RouteFallback";
@@ -82,6 +83,30 @@ const ExecutiveDashboardPage = lazy(
 const Customer360Page = lazy(
   () => import("./customer360/pages/Customer360Page")
 );
+const SupplierPaymentOverviewPage = lazy(
+  () => import("./supplier-payment/pages/OverviewPage")
+);
+const SupplierPaymentSuppliersPage = lazy(
+  () => import("./supplier-payment/pages/SuppliersPage")
+);
+const SupplierPaymentInvoicesPage = lazy(
+  () => import("./supplier-payment/pages/InvoicesPage")
+);
+const SupplierPaymentPaymentsPage = lazy(
+  () => import("./supplier-payment/pages/PaymentsPage")
+);
+const SupplierPaymentDocumentsPage = lazy(
+  () => import("./supplier-payment/pages/DocumentsPage")
+);
+const SupplierPaymentSupplierDetailPage = lazy(
+  () => import("./supplier-payment/pages/SupplierDetailPage")
+);
+const SupplierPaymentInvoiceDetailPage = lazy(
+  () => import("./supplier-payment/pages/InvoiceDetailPage")
+);
+const SupplierPaymentPaymentDetailPage = lazy(
+  () => import("./supplier-payment/pages/PaymentDetailPage")
+);
 
 function CcLazyFallback() {
   const { t } = useTranslation();
@@ -119,7 +144,7 @@ function App() {
         <Suspense fallback={<CcLazyFallback />}>
           <Routes>
             <Route element={<AppShell />}>
-              <Route index element={<Navigate to="/returns" replace />} />
+              <Route index element={<HomeRedirect />} />
               <Route
                 path="/returns"
                 element={
@@ -320,6 +345,14 @@ function App() {
                 }
               />
               <Route
+                path="/analytics/seaboxx-ai"
+                element={
+                  <RequirePlatformPermission permission="analytics">
+                    <AnalyticsInsightsPage />
+                  </RequirePlatformPermission>
+                }
+              />
+              <Route
                 path="/analytics/insights"
                 element={
                   <RequirePlatformPermission permission="analytics">
@@ -359,6 +392,46 @@ function App() {
                 element={<Customer360Page />}
               />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route
+                element={
+                  <RequirePlatformPermission permission="supplierPayment">
+                    <Outlet />
+                  </RequirePlatformPermission>
+                }
+              >
+                <Route
+                  path="/supplier-payment"
+                  element={<SupplierPaymentOverviewPage />}
+                />
+                <Route
+                  path="/supplier-payment/suppliers"
+                  element={<SupplierPaymentSuppliersPage />}
+                />
+                <Route
+                  path="/supplier-payment/suppliers/:supplierId"
+                  element={<SupplierPaymentSupplierDetailPage />}
+                />
+                <Route
+                  path="/supplier-payment/invoices"
+                  element={<SupplierPaymentInvoicesPage />}
+                />
+                <Route
+                  path="/supplier-payment/invoices/:invoiceId"
+                  element={<SupplierPaymentInvoiceDetailPage />}
+                />
+                <Route
+                  path="/supplier-payment/payments"
+                  element={<SupplierPaymentPaymentsPage />}
+                />
+                <Route
+                  path="/supplier-payment/payments/:paymentId"
+                  element={<SupplierPaymentPaymentDetailPage />}
+                />
+                <Route
+                  path="/supplier-payment/documents"
+                  element={<SupplierPaymentDocumentsPage />}
+                />
+              </Route>
               <Route path="*" element={<Navigate to="/returns" replace />} />
             </Route>
           </Routes>

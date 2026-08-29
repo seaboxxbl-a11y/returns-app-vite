@@ -35,7 +35,7 @@ export async function ensureSeaboxxGoogleUser(user: User): Promise<void> {
     const primary = byEmail.docs[0];
     const d = primary.data();
     const batch = writeBatch(db);
-    batch.set(userRef, {
+    const merged: Record<string, unknown> = {
       email: user.email,
       name:
         (typeof d.name === "string" && d.name ? d.name : null) ||
@@ -46,7 +46,14 @@ export async function ensureSeaboxxGoogleUser(user: User): Promise<void> {
       isActive: d.isActive !== false && d.active !== false,
       createdAt: d.createdAt ?? serverTimestamp(),
       googleLinkedAt: serverTimestamp(),
-    });
+    };
+    if (d.platformPermissions != null && typeof d.platformPermissions === "object") {
+      merged.platformPermissions = d.platformPermissions;
+    }
+    if (typeof d.notes === "string" && d.notes.trim()) {
+      merged.notes = d.notes;
+    }
+    batch.set(userRef, merged);
     for (const snap of byEmail.docs) {
       if (snap.id !== uid) {
         batch.delete(snap.ref);

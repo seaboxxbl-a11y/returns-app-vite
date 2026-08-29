@@ -70,6 +70,7 @@
     "deliveries": "Deliveries",
     "supermarket": "Supermarket",
     "supplierLedger": "Supplier Ledger",
+    "supplierPayment": "Supplier Payment",
     "creditControl": "Credit Control",
     "creditImport": "Credit Import",
     "executive": "Executive",
@@ -108,6 +109,394 @@
     "profile": "Profile",
     "profileHint": "Coming soon",
     "saved": "Language preference saved."
+  },
+  "supplierPayment": {
+    "moduleName": "Supplier Payment",
+    "backToDashboard": "Back to dashboard",
+    "comingSoon": "Financial data and workflows will appear here in a future phase.",
+    "hierarchyNote": "Supplier → Invoices → Payments. Invoice status (Not paid, Partially paid, Paid) will be calculated automatically from payment transactions.",
+    "suppliersNote": "Primary working view: open a supplier to see outstanding balance, due dates, invoices, and payment history.",
+    "suppliers": {
+      "addSupplier": "Add Supplier",
+      "editSupplier": "Edit Supplier",
+      "editShort": "Edit",
+      "open": "Open",
+      "formHint": "Supplier name is required. Default currency supports EUR, USD, GBP, and MUR.",
+      "searchPlaceholder": "Search suppliers…",
+      "statusFilter": "Filter by status",
+      "filterActive": "Active only",
+      "filterInactive": "Inactive only",
+      "filterAll": "All suppliers",
+      "emptyList": "No suppliers match your filters yet.",
+      "saveFailed": "Could not save supplier. Check your connection and permissions.",
+      "notFound": "Supplier not found.",
+      "backToList": "Back to suppliers",
+      "detailSubtitle": "Supplier account summary and invoice workspace.",
+      "creditDaysPlaceholder": "Optional",
+      "creditDaysValue": "{days} days",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "invoicesEmpty": "No supplier invoices have been added yet.",
+      "columns": {
+        "supplier": "Supplier",
+        "country": "Country",
+        "currency": "Currency",
+        "creditTerms": "Credit Terms",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "fields": {
+        "name": "Supplier name",
+        "code": "Supplier code",
+        "country": "Country",
+        "defaultCurrency": "Default currency",
+        "defaultCreditDays": "Default credit days",
+        "contactName": "Contact name",
+        "email": "Email",
+        "phone": "Phone",
+        "notes": "Notes",
+        "isActive": "Active supplier"
+      },
+      "summary": {
+        "title": "Financial summary",
+        "totalOutstanding": "Total outstanding",
+        "dueSoon": "Due soon",
+        "overdue": "Overdue",
+        "partiallyPaid": "Partially paid",
+        "phaseHint": "Amounts will populate once supplier invoices are added in a later phase."
+      }
+    },
+    "transactions": {
+      "saveFailed": "Could not save transaction. Check your connection and permissions.",
+      "listTitle": "Transactions",
+      "summary": {
+        "title": "Financial summary",
+        "totalInvoices": "Total invoices",
+        "totalCreditNotes": "Total credit notes",
+        "totalGifts": "Total gifts",
+        "outstandingBeforePayments": "Outstanding before payments",
+        "foreignCurrencyNote": "Some transactions use a currency other than the supplier default. Totals above are in the supplier default currency only."
+      },
+      "columns": {
+        "date": "Date",
+        "type": "Type",
+        "reference": "Reference",
+        "amount": "Amount",
+        "dueDate": "Due date",
+        "urgency": "Urgency",
+        "balanceImpact": "Balance impact",
+        "status": "Status"
+      },
+      "types": {
+        "invoice": "Invoice",
+        "credit_note": "Credit note",
+        "gift": "Gift / Cadeau",
+        "payment": "Payment"
+      },
+      "status": {
+        "open": "Open",
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "urgency": {
+        "normal": "Normal",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "add": {
+        "title": "Add transaction",
+        "subtitle": "Choose the type of supplier transaction to record.",
+        "invoice": "Invoice",
+        "invoiceHint": "Increases amount owed to the supplier.",
+        "creditNote": "Credit note",
+        "creditNoteHint": "Reduces amount owed to the supplier.",
+        "gift": "Gift / Cadeau",
+        "giftHint": "Reduces amount owed — optional document."
+      },
+      "invoice": {
+        "add": "Add invoice",
+        "edit": "Edit invoice",
+        "notFound": "Invoice not found.",
+        "backToList": "Back to invoices",
+        "backToSupplier": "Back to supplier",
+        "documentTitle": "Invoice document",
+        "viewPdf": "View invoice PDF",
+        "replacePdf": "Replace PDF",
+        "uploadPdf": "Upload PDF",
+        "noPdf": "No invoice PDF uploaded yet.",
+        "pdfFailed": "Could not upload invoice PDF.",
+        "paymentsTitle": "Payments",
+        "paymentsPhaseHint": "Payment functionality will be available in the next phase.",
+        "calculatedDueDateEmpty": "Set credit days and calculation start date to calculate.",
+        "applyCalculatedDueDate": "Use calculated date as final due date",
+        "fields": {
+          "supplier": "Supplier",
+          "invoiceNumber": "Invoice number",
+          "purchaseOrderNumber": "PO number",
+          "invoiceDate": "Invoice date",
+          "amount": "Amount",
+          "currency": "Currency",
+          "creditDays": "Credit days",
+          "calculationStartDate": "Calculate from",
+          "calculatedDueDate": "Calculated due date",
+          "finalDueDate": "Final due date",
+          "urgency": "Urgency",
+          "notes": "Notes",
+          "pdf": "Invoice PDF",
+          "isActive": "Active invoice"
+        }
+      },
+      "creditNote": {
+        "add": "Add credit note",
+        "edit": "Edit credit note"
+      },
+      "gift": {
+        "add": "Add gift / cadeau",
+        "edit": "Edit gift / cadeau"
+      },
+      "adjustment": {
+        "fields": {
+          "referenceNumber": "Reference number",
+          "date": "Date",
+          "amount": "Amount",
+          "currency": "Currency",
+          "notes": "Notes",
+          "isActive": "Active"
+        }
+      },
+      "globalInvoices": {
+        "searchPlaceholder": "Search invoice number or supplier…",
+        "allCurrencies": "All currencies",
+        "allUrgency": "All urgency levels",
+        "dueBefore": "Due on or before",
+        "sortDueDate": "Sort by due date",
+        "sortInvoiceDate": "Sort by invoice date",
+        "empty": "No invoices match your filters.",
+        "columns": {
+          "supplier": "Supplier"
+        }
+      }
+    },
+    "invoicesNote": "Global searchable view of supplier invoices across all suppliers.",
+    "payments": {
+      "notFound": "Payment not found.",
+      "backToList": "Back to payments",
+      "allocationsTitle": "Allocations",
+      "noAllocations": "No invoice allocations for this payment.",
+      "viewProof": "View payment proof",
+      "summary": {
+        "empty": "No financial activity yet for this supplier.",
+        "totalPaid": "Total paid",
+        "totalOutstanding": "Total outstanding",
+        "unallocatedPayments": "Unallocated payments",
+        "multiCurrencyNote": "Totals are grouped by currency. Amounts are not converted between currencies."
+      },
+      "fields": {
+        "paymentDate": "Payment date",
+        "amount": "Payment amount",
+        "paymentAmount": "Payment",
+        "paidVia": "Paid via",
+        "paymentReference": "Payment reference",
+        "paymentProof": "Payment proof",
+        "allocated": "Allocated",
+        "unallocated": "Unallocated"
+      },
+      "status": {
+        "active": "Active",
+        "void": "Void"
+      },
+      "invoiceStatus": {
+        "notPaid": "Not paid",
+        "partiallyPaid": "Partially paid",
+        "paid": "Paid"
+      },
+      "allocate": {
+        "originalAmount": "Original amount",
+        "alreadyPaid": "Already paid",
+        "remaining": "Remaining",
+        "allocationAmount": "Allocation"
+      },
+      "record": {
+        "action": "Record Payment",
+        "title": "Record payment",
+        "detailsHint": "Enter the bank payment details. You can allocate to invoices on the next step.",
+        "allocateHint": "Allocate this payment to one or more open invoices in the same currency.",
+        "continueToAllocate": "Continue to allocation",
+        "backToDetails": "Back to details",
+        "confirmPayment": "Confirm payment",
+        "noOpenInvoices": "No open invoices in this currency. You can save an unallocated payment.",
+        "success": "Payment recorded successfully.",
+        "failed": "Could not record payment.",
+        "saving": "Saving…"
+      },
+      "errors": {
+        "allocationExceedsPayment": "Total allocation exceeds the payment amount.",
+        "allocationExceedsInvoice": "One or more allocations exceed the invoice remaining balance."
+      },
+      "invoiceDetail": {
+        "originalAmount": "Original amount",
+        "totalPaid": "Total paid",
+        "noPayments": "No payments allocated to this invoice yet."
+      },
+      "global": {
+        "searchPlaceholder": "Search supplier or payment reference…",
+        "allPaidVia": "All payment methods",
+        "allAllocation": "All payments",
+        "fullyAllocated": "Fully allocated",
+        "hasUnallocated": "Has unallocated balance",
+        "dateFrom": "From date",
+        "dateTo": "To date",
+        "empty": "No payments match your filters."
+      },
+      "void": {
+        "action": "Void payment",
+        "confirm": "Void this payment? Its allocations will no longer count toward invoice balances. The payment record will remain for audit history.",
+        "success": "Payment voided.",
+        "failed": "Could not void payment."
+      }
+    },
+    "paymentsNote": "Global payment transaction history with allocations to invoices.",
+    "nav": {
+      "ariaLabel": "Supplier Payment sections",
+      "overview": "Overview",
+      "suppliers": "Suppliers",
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "documents": "Documents"
+    },
+    "documents": {
+      "remittanceAdvice": "Remittance Advice",
+      "statementOfAccount": "Statement of Account",
+      "remittanceHint": "Remittance advice documents will be generated from payment transactions.",
+      "statementHint": "Statements of account will summarise supplier balances and invoice activity.",
+      "uploadPdf": "Upload PDF",
+      "takePhotoScan": "Take Photo / Scan",
+      "optional": "optional",
+      "noDocumentSelected": "No document attached yet.",
+      "removeDocument": "Remove",
+      "creditNoteDocument": "Credit note document",
+      "giftDocument": "Gift document",
+      "replaceDocument": "Replace document",
+      "attachDocument": "Attach document",
+      "scan": {
+        "title": "Scan document",
+        "cameraStarting": "Starting camera…",
+        "cameraUnavailable": "Camera is not available on this device. You can upload invoice photos instead.",
+        "permissionDenied": "Camera permission was denied. Use Upload Images to add photos from your device.",
+        "takePhoto": "Take Photo",
+        "retakePage": "Retake Page",
+        "uploadImages": "Upload Images",
+        "backToReview": "Back to pages",
+        "pagesCount": "Pages: {count}",
+        "pageLabel": "Page {n}",
+        "retake": "Retake",
+        "delete": "Delete",
+        "addPage": "Add Page",
+        "createPdf": "Create PDF",
+        "creatingPdf": "Creating PDF…",
+        "pdfReady": "PDF ready",
+        "previewPdf": "Preview PDF",
+        "useDocument": "Use Document",
+        "cancelScan": "Cancel",
+        "captureFailed": "Could not capture photo.",
+        "uploadFailed": "Could not load image.",
+        "pdfFailed": "Could not create PDF."
+      }
+    },
+    "remittance": {
+      "sectionTitle": "Remittance Advice",
+      "generateTitle": "Generate Remittance Advice",
+      "generateHint": "Select a supplier and an active payment with invoice allocations. The remittance is generated from payment and allocation data — no manual re-entry.",
+      "selectSupplier": "Select supplier…",
+      "selectPayment": "Payment",
+      "selectPaymentPlaceholder": "Select payment…",
+      "previewTitle": "Allocation preview",
+      "generateAction": "Generate Remittance Advice",
+      "generateNewVersion": "Generate New Version",
+      "generating": "Generating…",
+      "generateFailed": "Could not generate remittance advice.",
+      "generatedSuccess": "Remittance {reference} generated successfully.",
+      "noAllocations": "This payment has no invoice allocations and cannot generate a remittance advice yet.",
+      "noneForPayment": "No remittance advice has been generated for this payment yet.",
+      "existingConfirm": "A remittance already exists ({reference}). Generate a new version?",
+      "recentTitle": "Recent remittance advice",
+      "searchPlaceholder": "Search supplier or remittance reference…",
+      "empty": "No remittance advice documents yet.",
+      "viewPdf": "View PDF",
+      "downloadPdf": "Download PDF",
+      "openPayment": "Open payment",
+      "statementComingSoon": "Statement of Account will be available in the next phase.",
+      "columns": {
+        "reference": "Remittance No.",
+        "generatedAt": "Generated",
+        "invoiceAmount": "Invoice amount",
+        "amountAllocated": "Amount allocated",
+        "actions": "Actions"
+      }
+    },
+    "statement": {
+      "generateTitle": "Generate Statement of Account",
+      "generateHint": "Select a supplier, date range, and currency. Preview the statement before generating the PDF. Data is read from existing supplier payment records.",
+      "fromDate": "From date",
+      "toDate": "To date",
+      "currency": "Currency",
+      "previewAction": "Preview Statement",
+      "generateAction": "Generate PDF",
+      "generating": "Generating…",
+      "generateFailed": "Could not generate statement of account.",
+      "generatedSuccess": "Statement {reference} generated successfully.",
+      "existingConfirm": "A statement already exists for this supplier, period and currency ({reference}). Generate a new version?",
+      "recentTitle": "Recent statements of account",
+      "searchPlaceholder": "Search supplier or statement reference…",
+      "empty": "No statements of account yet.",
+      "previewTitle": "Statement preview",
+      "openingBalance": "Opening balance",
+      "totalInvoices": "Total invoices",
+      "totalCreditNotes": "Total credit notes",
+      "totalGifts": "Total gifts",
+      "totalPayments": "Allocated payments",
+      "closingBalance": "Closing balance / amount outstanding",
+      "supplierCredit": "Supplier credit / amount in supplier's favour",
+      "unallocatedPayments": "Unallocated supplier payments",
+      "currencyExcluded": "This statement is in the selected currency. Transactions in other currencies are excluded.",
+      "noTransactions": "No transactions found for this supplier.",
+      "selectSupplierRequired": "Please select a supplier.",
+      "filterFrom": "Filter from",
+      "filterTo": "Filter to",
+      "columns": {
+        "reference": "Statement No.",
+        "period": "Period",
+        "date": "Date",
+        "type": "Type",
+        "debit": "Debit",
+        "credit": "Credit",
+        "balance": "Balance"
+      }
+    },
+    "pages": {
+      "overview": {
+        "title": "Overview",
+        "subtitle": "What do we owe our suppliers? Summary KPIs and ageing will appear here."
+      },
+      "suppliers": {
+        "title": "Suppliers",
+        "subtitle": "Manage supplier accounts and drill into outstanding balances."
+      },
+      "invoices": {
+        "title": "Invoices",
+        "subtitle": "All supplier invoices — search, filter, and open invoice details."
+      },
+      "payments": {
+        "title": "Payments",
+        "subtitle": "Payment transactions and allocations across all suppliers."
+      },
+      "documents": {
+        "title": "Documents",
+        "subtitle": "Remittance advice and statements of account from the same supplier payment data."
+      }
+    }
   },
   "customsWorkspace": {
     "moduleName": "Operations",
@@ -159,7 +548,8 @@
       "analytics": "Delivery Analytics"
     },
     "driversPlaceholder": "Driver roster and assignments — coming soon. Use region and driver filters in the toolbar meanwhile.",
-    "routesPlaceholder": "Route planning and optimisation — coming soon. Select a region to view deliveries by route."
+    "routesPlaceholder": "Route planning and optimisation — coming soon. Select a region to view deliveries by route.",
+    "driverRouteSubtitle": "Deliver ready invoices and collect client signatures."
   },
   "analytics": {
     "moduleName": "Analytics",
@@ -182,6 +572,7 @@
       "customers": "Customers",
       "customerComparison": "Customer Comparison",
       "products": "Products & Suppliers",
+      "seaboxxAi": "Seaboxx AI",
       "importCentre": "Import Centre",
       "dataQuality": "Data Quality",
       "comparison": "Comparison",
@@ -224,6 +615,10 @@
         "title": "Seaboxx Insights",
         "subtitle": "Business intelligence assistant — questions become Query Engine requests."
       },
+      "seaboxxAi": {
+        "title": "Seaboxx AI",
+        "subtitle": "Ask anything about your Seaboxx business data."
+      },
       "customerComparison": {
         "title": "Customer Comparison",
         "subtitle": "Compare customers side-by-side for sales conversations."
@@ -238,7 +633,7 @@
         "customerName": "Customer name",
         "customerCode": "Customer code",
         "customerType": "Customer type",
-        "salesRep": "Sales representative",
+        "salesChannel": "Sales channel",
         "firstPurchase": "First purchase",
         "lastPurchase": "Last purchase",
         "totalPurchases": "Total purchases",
@@ -263,6 +658,7 @@
         "products": "Top products",
         "collections": "Collection performance",
         "lostProducts": "Lost products",
+        "productActivity": "Product activity",
         "activity": "Customer activity",
         "insights": "Sales insights"
       },
@@ -288,6 +684,41 @@
         "qtyPrevious": "Qty previously bought",
         "empty": "No lost products detected for this period."
       },
+      "productActivity": {
+        "filterTitle": "Product activity",
+        "activeProducts": "Active products",
+        "over1Month": "> 1 month",
+        "over3Months": "> 3 months",
+        "over6Months": "> 6 months",
+        "over1Year": "> 1 year",
+        "product": "Product",
+        "lastPurchase": "Last purchase",
+        "daysInactive": "Days inactive",
+        "monthsInactive": "Months inactive",
+        "previousRevenue": "Previous revenue",
+        "previousQty": "Previous qty",
+        "purchaseCount": "Previous purchases",
+        "inactive": "Inactive",
+        "daysUnit": "days",
+        "monthsUnit": "mo.",
+        "customMonthsLabel": "Inactive for more than (months)",
+        "emptyTitle": "No inactive products found",
+        "emptyAll": "All previously purchased products have been purchased recently.",
+        "empty1m": "All previously purchased products have been purchased within the last month.",
+        "empty3m": "All previously purchased products have been purchased within the last 3 months.",
+        "empty6m": "All previously purchased products have been purchased within the last 6 months.",
+        "empty1y": "All previously purchased products have been purchased within the last year.",
+        "emptyCustom": "All previously purchased products have been purchased within the last {months} months.",
+        "filters": {
+          "all": "All",
+          "1m": "> 1 Month",
+          "3m": "> 3 Months",
+          "6m": "> 6 Months",
+          "1y": "> 1 Year",
+          "custom": "Custom"
+        }
+      },
+      "notAssigned": "Not assigned",
       "activity": {
         "empty": "No recent purchases for the selected filters."
       }
@@ -366,6 +797,74 @@
         "opportunities": "Opportunities",
         "timeline": "Executive timeline",
         "heatmap": "Customer heatmap"
+      }
+    }
+  },
+  "seaboxxAi": {
+    "inputLabel": "Ask anything about your Seaboxx business data.",
+    "landingHint": "Ask in English or French — posez votre question en français ou en anglais.",
+    "placeholder": "Ask anything about Seaboxx…",
+    "send": "Send",
+    "toolbarAsk": "Ask",
+    "emptyTitle": "Seaboxx AI",
+    "emptySubtitle": "Ask anything about your Seaboxx business data.",
+    "emptyBody": "Ask a business question in natural language. Seaboxx AI queries your analytics data and answers with real figures.",
+    "tryAsking": "Try asking",
+    "loading": "Analysing your data…",
+    "loadingRefresh": "Updating results…",
+    "errorGeneric": "Sorry, I couldn't analyse that request. Please try again.",
+    "errorEmpty": "Please enter a question.",
+    "newConversation": "New conversation",
+    "history": "Recent questions",
+    "historyClear": "Clear",
+    "historyEmpty": "No questions yet.",
+    "suggestions": "Suggested follow-ups",
+    "assistantLabel": "Seaboxx AI",
+    "userLabel": "You",
+    "demoData": "Demo data",
+    "exportReady": "Export ready",
+    "results": "Results",
+    "noTableRows": "No detailed rows for this question.",
+    "examples": {
+      "en1": {
+        "label": "Compare sales this month vs last month",
+        "question": "Compare our sales this month with last month."
+      },
+      "en2": {
+        "label": "Customers increasing purchases",
+        "question": "Which customers have increased their purchases?"
+      },
+      "en3": {
+        "label": "Top selling products",
+        "question": "Which products are selling the most?"
+      },
+      "en4": {
+        "label": "Customers reducing purchases",
+        "question": "Which customers have reduced their purchases?"
+      },
+      "en5": {
+        "label": "Best salesperson this month",
+        "question": "Best salesperson this month"
+      },
+      "fr1": {
+        "label": "Meilleurs clients cette année",
+        "question": "Quels sont nos meilleurs clients cette année ?"
+      },
+      "fr2": {
+        "label": "Clients en baisse d'achats",
+        "question": "Quels clients ont réduit leurs achats ?"
+      },
+      "fr3": {
+        "label": "Produits les plus vendus",
+        "question": "Quels produits se vendent le mieux ?"
+      },
+      "fr4": {
+        "label": "Comparer les ventes mensuelles",
+        "question": "Comparez nos ventes ce mois-ci avec le mois dernier."
+      },
+      "fr5": {
+        "label": "Meilleur commercial ce mois",
+        "question": "Meilleur commercial ce mois-ci"
       }
     }
   }

@@ -1,7 +1,34 @@
 rules_version = '2';
-// Dev / debugging: wide open. Tighten with auth checks before production.
 service firebase.storage {
   match /b/{bucket}/o {
+    function hasSupplierPaymentStorageAccess() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.platformPermissions is map
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.platformPermissions.supplierPayment == true;
+    }
+
+    match /supplier-payment/invoices/{year}/{month}/{day}/{supplierId}/{invoiceId}/{fileName} {
+      allow read, write: if hasSupplierPaymentStorageAccess();
+    }
+
+    match /supplier-payment/adjustments/{year}/{month}/{day}/{supplierId}/{adjustmentId}/{fileName} {
+      allow read, write: if hasSupplierPaymentStorageAccess();
+    }
+
+    match /supplier-payment/payments/{year}/{month}/{day}/{supplierId}/{paymentId}/{fileName} {
+      allow read, write: if hasSupplierPaymentStorageAccess();
+    }
+
+    match /supplier-payment/remittances/{year}/{month}/{day}/{supplierId}/{paymentId}/{remittanceId}/{fileName} {
+      allow read, write: if hasSupplierPaymentStorageAccess();
+    }
+
+    match /supplier-payment/statements/{year}/{month}/{day}/{supplierId}/{statementId}/{fileName} {
+      allow read, write: if hasSupplierPaymentStorageAccess();
+    }
+
+    // Dev / debugging fallback for all other paths — tighten separately.
     match /{allPaths=**} {
       allow read, write: if true;
     }

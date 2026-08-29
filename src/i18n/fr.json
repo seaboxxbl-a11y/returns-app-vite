@@ -70,6 +70,7 @@
     "deliveries": "Livraisons",
     "supermarket": "Supermarché",
     "supplierLedger": "Grand livre fournisseurs",
+    "supplierPayment": "Paiement fournisseurs",
     "creditControl": "Crédit client",
     "creditImport": "Import crédit",
     "executive": "Direction",
@@ -108,6 +109,394 @@
     "profile": "Profil",
     "profileHint": "Bientôt disponible",
     "saved": "Préférence de langue enregistrée."
+  },
+  "supplierPayment": {
+    "moduleName": "Paiement fournisseurs",
+    "backToDashboard": "Retour au tableau de bord",
+    "comingSoon": "Les données financières et les flux de travail apparaîtront ici dans une phase ultérieure.",
+    "hierarchyNote": "Fournisseur → Factures → Paiements. Le statut de facture (Non payée, Partiellement payée, Payée) sera calculé automatiquement à partir des transactions de paiement.",
+    "suppliersNote": "Vue principale : ouvrir un fournisseur pour voir le solde dû, les échéances, les factures et l'historique des paiements.",
+    "suppliers": {
+      "addSupplier": "Ajouter un fournisseur",
+      "editSupplier": "Modifier le fournisseur",
+      "editShort": "Modifier",
+      "open": "Ouvrir",
+      "formHint": "Le nom du fournisseur est obligatoire. Devises : EUR, USD, GBP, MUR.",
+      "searchPlaceholder": "Rechercher des fournisseurs…",
+      "statusFilter": "Filtrer par statut",
+      "filterActive": "Actifs seulement",
+      "filterInactive": "Inactifs seulement",
+      "filterAll": "Tous les fournisseurs",
+      "emptyList": "Aucun fournisseur ne correspond à vos filtres.",
+      "saveFailed": "Impossible d'enregistrer le fournisseur. Vérifiez la connexion et les permissions.",
+      "notFound": "Fournisseur introuvable.",
+      "backToList": "Retour aux fournisseurs",
+      "detailSubtitle": "Résumé du compte fournisseur et espace factures.",
+      "creditDaysPlaceholder": "Optionnel",
+      "creditDaysValue": "{days} jours",
+      "statusActive": "Actif",
+      "statusInactive": "Inactif",
+      "invoicesEmpty": "Aucune facture fournisseur n'a encore été ajoutée.",
+      "columns": {
+        "supplier": "Fournisseur",
+        "country": "Pays",
+        "currency": "Devise",
+        "creditTerms": "Conditions de crédit",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "fields": {
+        "name": "Nom du fournisseur",
+        "code": "Code fournisseur",
+        "country": "Pays",
+        "defaultCurrency": "Devise par défaut",
+        "defaultCreditDays": "Délai de crédit par défaut",
+        "contactName": "Nom du contact",
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "notes": "Notes",
+        "isActive": "Fournisseur actif"
+      },
+      "summary": {
+        "title": "Résumé financier",
+        "totalOutstanding": "Total dû",
+        "dueSoon": "Échéance proche",
+        "overdue": "En retard",
+        "partiallyPaid": "Partiellement payé",
+        "phaseHint": "Les montants seront calculés lorsque les factures fournisseurs seront ajoutées."
+      }
+    },
+    "transactions": {
+      "saveFailed": "Impossible d'enregistrer la transaction. Vérifiez la connexion et les permissions.",
+      "listTitle": "Transactions",
+      "summary": {
+        "title": "Résumé financier",
+        "totalInvoices": "Total factures",
+        "totalCreditNotes": "Total avoirs",
+        "totalGifts": "Total cadeaux",
+        "outstandingBeforePayments": "Solde dû avant paiements",
+        "foreignCurrencyNote": "Certaines transactions utilisent une devise différente de la devise par défaut du fournisseur. Les totaux ci-dessus sont dans la devise par défaut uniquement."
+      },
+      "columns": {
+        "date": "Date",
+        "type": "Type",
+        "reference": "Référence",
+        "amount": "Montant",
+        "dueDate": "Échéance",
+        "urgency": "Urgence",
+        "balanceImpact": "Impact solde",
+        "status": "Statut"
+      },
+      "types": {
+        "invoice": "Facture",
+        "credit_note": "Avoir",
+        "gift": "Cadeau",
+        "payment": "Paiement"
+      },
+      "status": {
+        "open": "Ouverte",
+        "active": "Actif",
+        "inactive": "Inactif"
+      },
+      "urgency": {
+        "normal": "Normal",
+        "low": "Faible",
+        "medium": "Moyen",
+        "high": "Élevé",
+        "critical": "Critique"
+      },
+      "add": {
+        "title": "Ajouter une transaction",
+        "subtitle": "Choisissez le type de transaction fournisseur à enregistrer.",
+        "invoice": "Facture",
+        "invoiceHint": "Augmente le montant dû au fournisseur.",
+        "creditNote": "Avoir",
+        "creditNoteHint": "Réduit le montant dû au fournisseur.",
+        "gift": "Cadeau",
+        "giftHint": "Réduit le montant dû — document optionnel."
+      },
+      "invoice": {
+        "add": "Ajouter une facture",
+        "edit": "Modifier la facture",
+        "notFound": "Facture introuvable.",
+        "backToList": "Retour aux factures",
+        "backToSupplier": "Retour au fournisseur",
+        "documentTitle": "Document facture",
+        "viewPdf": "Voir le PDF",
+        "replacePdf": "Remplacer le PDF",
+        "uploadPdf": "Téléverser le PDF",
+        "noPdf": "Aucun PDF de facture téléversé.",
+        "pdfFailed": "Échec du téléversement du PDF.",
+        "paymentsTitle": "Paiements",
+        "paymentsPhaseHint": "Les paiements seront disponibles dans la prochaine phase.",
+        "calculatedDueDateEmpty": "Indiquez les jours de crédit et la date de départ pour calculer.",
+        "applyCalculatedDueDate": "Utiliser la date calculée comme échéance finale",
+        "fields": {
+          "supplier": "Fournisseur",
+          "invoiceNumber": "N° facture",
+          "purchaseOrderNumber": "N° commande",
+          "invoiceDate": "Date facture",
+          "amount": "Montant",
+          "currency": "Devise",
+          "creditDays": "Jours de crédit",
+          "calculationStartDate": "Calculer à partir du",
+          "calculatedDueDate": "Échéance calculée",
+          "finalDueDate": "Échéance finale",
+          "urgency": "Urgence",
+          "notes": "Notes",
+          "pdf": "PDF facture",
+          "isActive": "Facture active"
+        }
+      },
+      "creditNote": {
+        "add": "Ajouter un avoir",
+        "edit": "Modifier l'avoir"
+      },
+      "gift": {
+        "add": "Ajouter un cadeau",
+        "edit": "Modifier le cadeau"
+      },
+      "adjustment": {
+        "fields": {
+          "referenceNumber": "N° de référence",
+          "date": "Date",
+          "amount": "Montant",
+          "currency": "Devise",
+          "notes": "Notes",
+          "isActive": "Actif"
+        }
+      },
+      "globalInvoices": {
+        "searchPlaceholder": "Rechercher facture ou fournisseur…",
+        "allCurrencies": "Toutes devises",
+        "allUrgency": "Tous niveaux d'urgence",
+        "dueBefore": "Échéance au plus tard le",
+        "sortDueDate": "Trier par échéance",
+        "sortInvoiceDate": "Trier par date facture",
+        "empty": "Aucune facture ne correspond aux filtres.",
+        "columns": {
+          "supplier": "Fournisseur"
+        }
+      }
+    },
+    "invoicesNote": "Vue globale et recherchable des factures fournisseurs.",
+    "payments": {
+      "notFound": "Paiement introuvable.",
+      "backToList": "Retour aux paiements",
+      "allocationsTitle": "Allocations",
+      "noAllocations": "Aucune allocation de facture pour ce paiement.",
+      "viewProof": "Voir la preuve de paiement",
+      "summary": {
+        "empty": "Aucune activité financière pour ce fournisseur.",
+        "totalPaid": "Total payé",
+        "totalOutstanding": "Total dû",
+        "unallocatedPayments": "Paiements non alloués",
+        "multiCurrencyNote": "Les totaux sont regroupés par devise. Aucune conversion entre devises."
+      },
+      "fields": {
+        "paymentDate": "Date de paiement",
+        "amount": "Montant du paiement",
+        "paymentAmount": "Paiement",
+        "paidVia": "Payé via",
+        "paymentReference": "Référence de paiement",
+        "paymentProof": "Preuve de paiement",
+        "allocated": "Alloué",
+        "unallocated": "Non alloué"
+      },
+      "status": {
+        "active": "Actif",
+        "void": "Annulé"
+      },
+      "invoiceStatus": {
+        "notPaid": "Non payé",
+        "partiallyPaid": "Partiellement payé",
+        "paid": "Payé"
+      },
+      "allocate": {
+        "originalAmount": "Montant initial",
+        "alreadyPaid": "Déjà payé",
+        "remaining": "Reste dû",
+        "allocationAmount": "Allocation"
+      },
+      "record": {
+        "action": "Enregistrer un paiement",
+        "title": "Enregistrer un paiement",
+        "detailsHint": "Saisissez les détails bancaires. Vous pourrez allouer aux factures à l'étape suivante.",
+        "allocateHint": "Allouez ce paiement à une ou plusieurs factures ouvertes dans la même devise.",
+        "continueToAllocate": "Continuer vers l'allocation",
+        "backToDetails": "Retour aux détails",
+        "confirmPayment": "Confirmer le paiement",
+        "noOpenInvoices": "Aucune facture ouverte dans cette devise. Vous pouvez enregistrer un paiement non alloué.",
+        "success": "Paiement enregistré avec succès.",
+        "failed": "Impossible d'enregistrer le paiement.",
+        "saving": "Enregistrement…"
+      },
+      "errors": {
+        "allocationExceedsPayment": "Le total des allocations dépasse le montant du paiement.",
+        "allocationExceedsInvoice": "Une ou plusieurs allocations dépassent le solde restant de la facture."
+      },
+      "invoiceDetail": {
+        "originalAmount": "Montant initial",
+        "totalPaid": "Total payé",
+        "noPayments": "Aucun paiement alloué à cette facture."
+      },
+      "global": {
+        "searchPlaceholder": "Rechercher fournisseur ou référence…",
+        "allPaidVia": "Tous modes de paiement",
+        "allAllocation": "Tous les paiements",
+        "fullyAllocated": "Entièrement alloué",
+        "hasUnallocated": "Solde non alloué",
+        "dateFrom": "Date de début",
+        "dateTo": "Date de fin",
+        "empty": "Aucun paiement ne correspond aux filtres."
+      },
+      "void": {
+        "action": "Annuler le paiement",
+        "confirm": "Annuler ce paiement ? Ses allocations ne compteront plus dans les soldes des factures. L'enregistrement restera pour l'audit.",
+        "success": "Paiement annulé.",
+        "failed": "Impossible d'annuler le paiement."
+      }
+    },
+    "paymentsNote": "Historique global des transactions de paiement et allocations aux factures.",
+    "nav": {
+      "ariaLabel": "Sections Paiement fournisseurs",
+      "overview": "Vue d'ensemble",
+      "suppliers": "Fournisseurs",
+      "invoices": "Factures",
+      "payments": "Paiements",
+      "documents": "Documents"
+    },
+    "documents": {
+      "remittanceAdvice": "Avis de virement",
+      "statementOfAccount": "Relevé de compte",
+      "remittanceHint": "Les avis de virement seront générés à partir des transactions de paiement.",
+      "statementHint": "Les relevés de compte résumeront les soldes et l'activité des factures par fournisseur.",
+      "uploadPdf": "Téléverser PDF",
+      "takePhotoScan": "Prendre une photo / Scanner",
+      "optional": "optionnel",
+      "noDocumentSelected": "Aucun document joint.",
+      "removeDocument": "Retirer",
+      "creditNoteDocument": "Document avoir",
+      "giftDocument": "Document cadeau",
+      "replaceDocument": "Remplacer le document",
+      "attachDocument": "Joindre un document",
+      "scan": {
+        "title": "Scanner le document",
+        "cameraStarting": "Démarrage de la caméra…",
+        "cameraUnavailable": "La caméra n'est pas disponible sur cet appareil. Vous pouvez téléverser des photos à la place.",
+        "permissionDenied": "Autorisation caméra refusée. Utilisez Téléverser des images pour ajouter des photos.",
+        "takePhoto": "Prendre une photo",
+        "retakePage": "Reprendre la page",
+        "uploadImages": "Téléverser des images",
+        "backToReview": "Retour aux pages",
+        "pagesCount": "Pages : {count}",
+        "pageLabel": "Page {n}",
+        "retake": "Reprendre",
+        "delete": "Supprimer",
+        "addPage": "Ajouter une page",
+        "createPdf": "Créer le PDF",
+        "creatingPdf": "Création du PDF…",
+        "pdfReady": "PDF prêt",
+        "previewPdf": "Aperçu PDF",
+        "useDocument": "Utiliser le document",
+        "cancelScan": "Annuler",
+        "captureFailed": "Impossible de capturer la photo.",
+        "uploadFailed": "Impossible de charger l'image.",
+        "pdfFailed": "Impossible de créer le PDF."
+      }
+    },
+    "remittance": {
+      "sectionTitle": "Avis de virement",
+      "generateTitle": "Générer un avis de virement",
+      "generateHint": "Sélectionnez un fournisseur et un paiement actif avec allocations. L'avis est généré à partir des données existantes.",
+      "selectSupplier": "Choisir un fournisseur…",
+      "selectPayment": "Paiement",
+      "selectPaymentPlaceholder": "Choisir un paiement…",
+      "previewTitle": "Aperçu des allocations",
+      "generateAction": "Générer l'avis de virement",
+      "generateNewVersion": "Générer une nouvelle version",
+      "generating": "Génération…",
+      "generateFailed": "Impossible de générer l'avis de virement.",
+      "generatedSuccess": "Avis {reference} généré avec succès.",
+      "noAllocations": "Ce paiement n'a aucune allocation et ne peut pas générer d'avis de virement.",
+      "noneForPayment": "Aucun avis de virement pour ce paiement.",
+      "existingConfirm": "Un avis existe déjà ({reference}). Générer une nouvelle version ?",
+      "recentTitle": "Avis de virement récents",
+      "searchPlaceholder": "Rechercher fournisseur ou référence…",
+      "empty": "Aucun avis de virement pour le moment.",
+      "viewPdf": "Voir PDF",
+      "downloadPdf": "Télécharger PDF",
+      "openPayment": "Ouvrir le paiement",
+      "statementComingSoon": "Le relevé de compte sera disponible dans la prochaine phase.",
+      "columns": {
+        "reference": "N° avis",
+        "generatedAt": "Généré le",
+        "invoiceAmount": "Montant facture",
+        "amountAllocated": "Montant alloué",
+        "actions": "Actions"
+      }
+    },
+    "statement": {
+      "generateTitle": "Générer un relevé de compte",
+      "generateHint": "Sélectionnez un fournisseur, une période et une devise. Prévisualisez le relevé avant de générer le PDF.",
+      "fromDate": "Date de début",
+      "toDate": "Date de fin",
+      "currency": "Devise",
+      "previewAction": "Prévisualiser le relevé",
+      "generateAction": "Générer le PDF",
+      "generating": "Génération…",
+      "generateFailed": "Impossible de générer le relevé de compte.",
+      "generatedSuccess": "Relevé {reference} généré avec succès.",
+      "existingConfirm": "Un relevé existe déjà pour ce fournisseur, cette période et cette devise ({reference}). Générer une nouvelle version ?",
+      "recentTitle": "Relevés de compte récents",
+      "searchPlaceholder": "Rechercher fournisseur ou référence…",
+      "empty": "Aucun relevé de compte pour le moment.",
+      "previewTitle": "Aperçu du relevé",
+      "openingBalance": "Solde d'ouverture",
+      "totalInvoices": "Total factures",
+      "totalCreditNotes": "Total avoirs",
+      "totalGifts": "Total cadeaux",
+      "totalPayments": "Paiements alloués",
+      "closingBalance": "Solde de clôture / montant dû",
+      "supplierCredit": "Crédit fournisseur / montant en faveur du fournisseur",
+      "unallocatedPayments": "Paiements fournisseur non alloués",
+      "currencyExcluded": "Ce relevé est dans la devise sélectionnée. Les opérations dans d'autres devises sont exclues.",
+      "noTransactions": "Aucune opération trouvée pour ce fournisseur.",
+      "selectSupplierRequired": "Veuillez sélectionner un fournisseur.",
+      "filterFrom": "Filtrer à partir du",
+      "filterTo": "Filtrer jusqu'au",
+      "columns": {
+        "reference": "N° relevé",
+        "period": "Période",
+        "date": "Date",
+        "type": "Type",
+        "debit": "Débit",
+        "credit": "Crédit",
+        "balance": "Solde"
+      }
+    },
+    "pages": {
+      "overview": {
+        "title": "Vue d'ensemble",
+        "subtitle": "Que devons-nous à nos fournisseurs ? Les KPI et le vieillissement apparaîtront ici."
+      },
+      "suppliers": {
+        "title": "Fournisseurs",
+        "subtitle": "Gérer les comptes fournisseurs et consulter les soldes dus."
+      },
+      "invoices": {
+        "title": "Factures",
+        "subtitle": "Toutes les factures fournisseurs — recherche, filtres et détails."
+      },
+      "payments": {
+        "title": "Paiements",
+        "subtitle": "Transactions de paiement et allocations pour tous les fournisseurs."
+      },
+      "documents": {
+        "title": "Documents",
+        "subtitle": "Avis de virement et relevés de compte à partir des mêmes données de paiement."
+      }
+    }
   },
   "customsWorkspace": {
     "moduleName": "Opérations",
@@ -159,7 +548,8 @@
       "analytics": "Analytique livraisons"
     },
     "driversPlaceholder": "Liste des livreurs — bientôt disponible. Utilisez les filtres région et livreur en attendant.",
-    "routesPlaceholder": "Planification des tournées — bientôt disponible. Sélectionnez une région pour voir les livraisons."
+    "routesPlaceholder": "Planification des tournées — bientôt disponible. Sélectionnez une région pour voir les livraisons.",
+    "driverRouteSubtitle": "Livrez les factures prêtes et collectez les signatures clients."
   },
   "analytics": {
     "moduleName": "Analytique",
@@ -182,6 +572,7 @@
       "customers": "Clients",
       "customerComparison": "Comparaison clients",
       "products": "Produits et fournisseurs",
+      "seaboxxAi": "Seaboxx AI",
       "importCentre": "Centre d'import",
       "dataQuality": "Qualité des données",
       "comparison": "Comparaison",
@@ -224,6 +615,10 @@
         "title": "Seaboxx Insights",
         "subtitle": "Assistant BI — les questions deviennent des requêtes moteur."
       },
+      "seaboxxAi": {
+        "title": "Seaboxx AI",
+        "subtitle": "Posez vos questions sur les données de votre entreprise Seaboxx."
+      },
       "customerComparison": {
         "title": "Comparaison clients",
         "subtitle": "Comparez les clients côte à côte pour les entretiens commerciaux."
@@ -238,7 +633,7 @@
         "customerName": "Nom du client",
         "customerCode": "Code client",
         "customerType": "Type de client",
-        "salesRep": "Représentant commercial",
+        "salesChannel": "Canal de vente",
         "firstPurchase": "Premier achat",
         "lastPurchase": "Dernier achat",
         "totalPurchases": "Total des achats",
@@ -263,6 +658,7 @@
         "products": "Produits principaux",
         "collections": "Performance collections",
         "lostProducts": "Produits perdus",
+        "productActivity": "Activité produits",
         "activity": "Activité client",
         "insights": "Insights commerciaux"
       },
@@ -288,6 +684,41 @@
         "qtyPrevious": "Qté achetée auparavant",
         "empty": "Aucun produit perdu détecté sur cette période."
       },
+      "productActivity": {
+        "filterTitle": "Activité produits",
+        "activeProducts": "Produits actifs",
+        "over1Month": "> 1 mois",
+        "over3Months": "> 3 mois",
+        "over6Months": "> 6 mois",
+        "over1Year": "> 1 an",
+        "product": "Produit",
+        "lastPurchase": "Dernier achat",
+        "daysInactive": "Jours d'inactivité",
+        "monthsInactive": "Mois d'inactivité",
+        "previousRevenue": "CA précédent",
+        "previousQty": "Qté précédente",
+        "purchaseCount": "Achats précédents",
+        "inactive": "Inactif",
+        "daysUnit": "jours",
+        "monthsUnit": "mois",
+        "customMonthsLabel": "Inactif depuis plus de (mois)",
+        "emptyTitle": "Aucun produit inactif",
+        "emptyAll": "Tous les produits achetés auparavant ont été rachetés récemment.",
+        "empty1m": "Tous les produits achetés auparavant l'ont été au cours du dernier mois.",
+        "empty3m": "Tous les produits achetés auparavant l'ont été au cours des 3 derniers mois.",
+        "empty6m": "Tous les produits achetés auparavant l'ont été au cours des 6 derniers mois.",
+        "empty1y": "Tous les produits achetés auparavant l'ont été au cours de la dernière année.",
+        "emptyCustom": "Tous les produits achetés auparavant l'ont été au cours des {months} derniers mois.",
+        "filters": {
+          "all": "Tous",
+          "1m": "> 1 mois",
+          "3m": "> 3 mois",
+          "6m": "> 6 mois",
+          "1y": "> 1 an",
+          "custom": "Personnalisé"
+        }
+      },
+      "notAssigned": "Non assigné",
       "activity": {
         "empty": "Aucun achat récent pour les filtres sélectionnés."
       }
@@ -366,6 +797,74 @@
         "opportunities": "Opportunités",
         "timeline": "Chronologie direction",
         "heatmap": "Carte thermique clients"
+      }
+    }
+  },
+  "seaboxxAi": {
+    "inputLabel": "Posez vos questions sur les données de votre entreprise Seaboxx.",
+    "landingHint": "Posez votre question en français ou en anglais.",
+    "placeholder": "Posez votre question sur Seaboxx…",
+    "send": "Envoyer",
+    "toolbarAsk": "Poser la question",
+    "emptyTitle": "Seaboxx AI",
+    "emptySubtitle": "Posez vos questions sur les données de votre entreprise Seaboxx.",
+    "emptyBody": "Posez une question commerciale en langage naturel. Seaboxx AI interroge vos données analytiques et vous répond avec des chiffres réels.",
+    "tryAsking": "Essayez par exemple",
+    "loading": "Analyse de vos données…",
+    "loadingRefresh": "Mise à jour des résultats…",
+    "errorGeneric": "Je n'ai pas pu analyser cette demande. Veuillez réessayer.",
+    "errorEmpty": "Veuillez saisir une question.",
+    "newConversation": "Nouvelle conversation",
+    "history": "Questions récentes",
+    "historyClear": "Effacer",
+    "historyEmpty": "Aucune question pour le moment.",
+    "suggestions": "Suggestions de suivi",
+    "assistantLabel": "Seaboxx AI",
+    "userLabel": "Vous",
+    "demoData": "Données démo",
+    "exportReady": "Export prêt",
+    "results": "Résultats",
+    "noTableRows": "Aucune ligne détaillée pour cette question.",
+    "examples": {
+      "en1": {
+        "label": "Comparer les ventes mensuelles",
+        "question": "Compare our sales this month with last month."
+      },
+      "en2": {
+        "label": "Clients en hausse",
+        "question": "Which customers have increased their purchases?"
+      },
+      "en3": {
+        "label": "Produits les plus vendus",
+        "question": "Which products are selling the most?"
+      },
+      "en4": {
+        "label": "Clients en baisse",
+        "question": "Which customers have reduced their purchases?"
+      },
+      "en5": {
+        "label": "Meilleur commercial",
+        "question": "Best salesperson this month"
+      },
+      "fr1": {
+        "label": "Meilleurs clients cette année",
+        "question": "Quels sont nos meilleurs clients cette année ?"
+      },
+      "fr2": {
+        "label": "Clients en baisse d'achats",
+        "question": "Quels clients ont réduit leurs achats ?"
+      },
+      "fr3": {
+        "label": "Produits les plus vendus",
+        "question": "Quels produits se vendent le mieux ?"
+      },
+      "fr4": {
+        "label": "Comparer les ventes mensuelles",
+        "question": "Comparez nos ventes ce mois-ci avec le mois dernier."
+      },
+      "fr5": {
+        "label": "Meilleur commercial ce mois",
+        "question": "Meilleur commercial ce mois-ci"
       }
     }
   }
